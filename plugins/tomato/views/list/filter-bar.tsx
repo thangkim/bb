@@ -195,7 +195,7 @@ export function ListFilterMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => onChange(EMPTY_FILTERS)}>
-              <Icon name="X" className="size-3.5" />
+              <Icon name="Filter" className="size-3.5" />
               <span>Clear filters</span>
             </DropdownMenuItem>
           </>

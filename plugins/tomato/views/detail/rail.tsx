@@ -630,13 +630,9 @@ export const CHIP_CLASS =
 export function InlineProperties({
   task,
   labels,
-  presets,
   onUpdate,
-  onError,
   className,
 }: Omit<TaskPropertiesProps, "project" | "threads"> & {
-  presets: Preset[] | undefined;
-  onError: (message: string) => void;
   className?: string;
 }) {
   const taskLabels = (labels ?? []).filter((label) =>
@@ -671,12 +667,6 @@ export function InlineProperties({
           <Icon name="Plus" className="size-3" />
         </button>
       </LabelsMenu>
-      <DispatchControl
-        taskId={task.id}
-        presets={presets}
-        onError={onError}
-        className="ml-auto max-w-56"
-      />
     </div>
   );
 }

@@ -20,13 +20,17 @@ import {
   useTaskListMeta,
   type TaskRowMeta,
 } from "../list/data.js";
+import {
+  ItemRowCheckbox,
+  ItemRowDetailsButton,
+  ItemRowGrid,
+} from "../list/item-row.js";
 import { TaskCheckbox } from "../list/icons.js";
 import { partitionLabels } from "../list/lib.js";
 import { editedTasks } from "../list/optimistic.js";
 import {
   CHIP_TRIGGER_CLASS,
   DueDateChip,
-  PriorityEditor,
   TaskContextMenu,
   type TaskEditFn,
 } from "../list/property-menus.js";
@@ -69,7 +73,7 @@ function LabelChips({
   onEdit: TaskEditFn;
 }) {
   const labels = task.labelIds.flatMap((id) => labelsById.get(id) ?? []);
-  if (labels.length === 0) return null;
+  if (labels.length === 0 && projectLabels.length === 0) return null;
   const { visible, hidden } = partitionLabels(labels, 2);
   const toggleLabel = (labelId: string) => {
     const labelIds = task.labelIds.includes(labelId)
@@ -89,9 +93,11 @@ function LabelChips({
             icon={Tag01Icon}
             className="size-3 shrink-0 text-muted-foreground"
           />
-          <span className="truncate">
-            {visible.map((label) => label.name).join(", ")}
-          </span>
+          {visible.length > 0 ? (
+            <span className="truncate">
+              {visible.map((label) => label.name).join(", ")}
+            </span>
+          ) : null}
           {hidden.length > 0 ? (
             <span className="tabular-nums">+{hidden.length}</span>
           ) : null}
@@ -213,8 +219,8 @@ function TaskChecklistRow({
 }: TaskChecklistRowProps) {
   const navigation = useTasksNavigation();
   const [threadsOpen, setThreadsOpen] = useState(false);
-  const [priorityOpen, setPriorityOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const toggleThreads = () => setThreadsOpen((open) => !open);
   const done = task.status === "done";
   const visibleThreads = useMemo(
     () =>
@@ -264,106 +270,130 @@ function TaskChecklistRow({
         }}
         data-active-thread-task={activeThreadTask || undefined}
         className={cn(
-          "group/task relative -mx-1.5 rounded-md px-1.5 py-1",
+          "group/task relative -mx-1.5 rounded-md px-1.5 py-0",
           activeThreadTask && "bg-surface-selected",
           threadDrop.over &&
             "bg-surface-selected outline-2 -outline-offset-2 outline-dashed outline-input",
           pending && "opacity-70",
         )}
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={done}
-            aria-label={`Mark ${task.title} ${done ? "not done" : "done"}`}
-            onClick={() => onEdit(task, { status: done ? "todo" : "done" })}
-            className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-state-active focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <TaskCheckbox done={done} />
-          </button>
-          {renaming ? (
-            <TaskTitleInput
-              title={task.title}
-              onCommit={(title) => {
-                setRenaming(false);
-                if (title !== "" && title !== task.title)
-                  onEdit(task, { title });
-              }}
-              onCancel={() => setRenaming(false)}
+        <ItemRowGrid
+          className="pb-1 pt-0.5"
+          expanded={threadsOpen}
+          expandLabel={task.title}
+          onToggleExpand={toggleThreads}
+          checkbox={
+            <ItemRowCheckbox
+              done={done}
+              priority={task.priority}
+              label={`Mark ${task.title} ${done ? "not done" : "done"}`}
+              onToggle={() => onEdit(task, { status: done ? "todo" : "done" })}
             />
-          ) : (
-            <button
-              type="button"
-              onClick={() => navigation.go({ kind: "task", taskKey: task.key })}
-              className={cn(
-                "min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline",
-                done && "text-muted-foreground line-through",
-              )}
-            >
-              {task.title}
-            </button>
-          )}
-          {task.dueDate !== null ? (
-            <DueDateChip
-              dueDate={task.dueDate}
-              onChange={(dueDate) => onEdit(task, { dueDate })}
-            />
-          ) : null}
-          <LabelChips
-            task={task}
-            labelsById={labelsById}
-            projectLabels={projectLabels}
-            onEdit={onEdit}
-          />
-          <button
-            type="button"
-            aria-expanded={threadsOpen}
-            aria-label={
-              threadsOpen ? "Hide attached threads" : "Show attached threads"
-            }
-            onClick={() => setThreadsOpen((open) => !open)}
-            className={cn(
-              "flex h-5 shrink-0 cursor-pointer items-center gap-0.5 rounded px-1 text-xs tabular-nums hover:bg-state-hover",
-              working ? "text-timeline-accent" : "text-subtle-foreground",
-            )}
-          >
-            <Icon name="MessageSquare" className="size-3" />
-            {threads.length > 0 ? <span>{threads.length}</span> : null}
-            <Icon
-              name={threadsOpen ? "ChevronUp" : "ChevronDown"}
-              className="size-3"
-            />
-          </button>
-        </div>
-        <div className="ml-7 mt-1 flex items-center gap-1">
-          <PriorityEditor
-            priority={task.priority}
-            onChange={(priority) => onEdit(task, { priority })}
-            open={priorityOpen}
-            onOpenChange={setPriorityOpen}
-          />
-          <div
-            className={cn(
-              "flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/task:opacity-100 pointer-coarse:opacity-100",
-            )}
-          >
-            <NewThreadButton
-              target={{ kind: "task", taskId: task.id }}
-              projectId={task.projectId}
-              linked={unlinkedProjectId === null}
-              onError={onError}
-              compact
-            />
-            <AttachThreadPicker
-              target={{ kind: "task", taskId: task.id }}
-              attachedThreadIds={threads.map((thread) => thread.threadId)}
-              onError={onError}
-              compact
-            />
-          </div>
-        </div>
-        {threadsOpen ? (
+          }
+          title={
+            renaming ? (
+              <div className="relative z-10 col-start-2 row-start-1 min-w-0">
+                <TaskTitleInput
+                  title={task.title}
+                  onCommit={(title) => {
+                    setRenaming(false);
+                    if (title !== "" && title !== task.title)
+                      onEdit(task, { title });
+                  }}
+                  onCancel={() => setRenaming(false)}
+                />
+              </div>
+            ) : (
+              <span
+                className={cn(
+                  "col-start-2 row-start-1 min-w-0 truncate pt-0.5 text-sm",
+                  done && "text-muted-foreground line-through",
+                )}
+              >
+                {task.title}
+              </span>
+            )
+          }
+          trailing={
+            <>
+              {!threadsOpen && task.dueDate !== null ? (
+                <DueDateChip
+                  dueDate={task.dueDate}
+                  onChange={(dueDate) => onEdit(task, { dueDate })}
+                  className="border-0 px-1 hover:bg-state-hover"
+                />
+              ) : null}
+              <button
+                type="button"
+                aria-expanded={threadsOpen}
+                aria-label={
+                  threadsOpen
+                    ? "Hide attached threads"
+                    : "Show attached threads"
+                }
+                onClick={toggleThreads}
+                className={cn(
+                  "flex h-5 shrink-0 cursor-pointer items-center gap-0.5 rounded px-1 text-xs tabular-nums hover:bg-state-hover",
+                  working ? "text-timeline-accent" : "text-subtle-foreground",
+                )}
+              >
+                <Icon name="MessageSquare" className="size-3" />
+                {threads.length > 0 ? <span>{threads.length}</span> : null}
+                <Icon
+                  name={threadsOpen ? "ChevronUp" : "ChevronDown"}
+                  className="size-3"
+                />
+              </button>
+            </>
+          }
+          meta={
+            !threadsOpen ? null : (
+              <>
+                <DueDateChip
+                  dueDate={task.dueDate}
+                  onChange={(dueDate) => onEdit(task, { dueDate })}
+                  className={cn(
+                    "border-0 hover:bg-state-hover",
+                    task.dueDate === null
+                      ? "size-5 justify-center px-0"
+                      : "px-1",
+                  )}
+                />
+                <div className="relative z-10 flex items-center gap-0.5">
+                  <NewThreadButton
+                    target={{ kind: "task", taskId: task.id }}
+                    projectId={task.projectId}
+                    linked={unlinkedProjectId === null}
+                    onError={onError}
+                    compact
+                  />
+                  <AttachThreadPicker
+                    target={{ kind: "task", taskId: task.id }}
+                    attachedThreadIds={threads.map((thread) => thread.threadId)}
+                    onError={onError}
+                    compact
+                  />
+                </div>
+                <div className="relative z-10 min-w-0">
+                  <LabelChips
+                    task={task}
+                    labelsById={labelsById}
+                    projectLabels={projectLabels}
+                    onEdit={onEdit}
+                  />
+                </div>
+                <ItemRowDetailsButton
+                  label={`Open ${task.title} details`}
+                  onOpen={() =>
+                    navigation.go({ kind: "task", taskKey: task.key })
+                  }
+                  revealClass="group-hover/task:opacity-100"
+                />
+              </>
+            )
+          }
+        />
+        {threadsOpen && threads.length > 0 ? (
           <div className="ml-7 mt-1 flex flex-col gap-0.5">
             {threads.map((thread) => (
               <ThreadRow key={thread.id} thread={thread} />

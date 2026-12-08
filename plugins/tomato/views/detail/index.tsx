@@ -12,7 +12,8 @@ import {
 } from "../../shell/data.js";
 import { TasksEditor } from "../../editor/tasks-editor.js";
 import { TaskActivity } from "../activity/task-activity.js";
-import { AttachmentsGrid, uploadAttachment } from "./attachments.js";
+import { uploadAttachment } from "./attachments.js";
+import { DetailAttachments, DetailLayout } from "./layout.js";
 import {
   createDescriptionSaver,
   type DescriptionSaver,
@@ -23,8 +24,11 @@ import {
   type TaskPropertyUpdate,
 } from "./rail.js";
 import { ThreadsSection } from "./threads.js";
-import { AttachThreadPicker, NewThreadButton } from "../tasks/thread-actions.js";
-import { DetailToasts, useDetailToasts } from "./toast.js";
+import {
+  AttachThreadPicker,
+  NewThreadButton,
+} from "../tasks/thread-actions.js";
+import { useDetailToasts } from "./toast.js";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -92,7 +96,6 @@ function TaskDetail({ task }: { task: Task }) {
   const rpc = useTasksRpc();
   const delegationRpc = useRpc<DelegationRpcContract>();
   const { toasts, push, dismiss } = useDetailToasts();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [draft, setDraft] = useState<{ taskId: string; markdown: string }>();
   const rpcRef = useRef(rpc);
@@ -214,121 +217,10 @@ function TaskDetail({ task }: { task: Task }) {
     draft && draft.taskId === task.id ? draft.markdown : task.description;
 
   return (
-    <div className="@container flex min-h-full flex-col bg-surface-recessed-solid p-3">
-      <div className="flex flex-1 items-stretch rounded-lg border border-border bg-card shadow-2xs">
-        <div className="mx-auto w-full min-w-0 max-w-[55rem] flex-1 px-7 pb-16 pt-8 @3xl:px-13 @3xl:pt-11">
-          <EditableTitle
-            id={task.id}
-            title={task.title}
-            label="Task title"
-            onSave={(title) => void updateTask({ title })}
-          />
-
-          <InlineProperties
-            task={task}
-            labels={labels.data}
-            presets={presets.data}
-            onUpdate={(update) => void updateTask(update)}
-            onError={(message) => push(message)}
-            className="mb-4 @[45rem]:hidden"
-          />
-
-          <TasksEditor
-            value={descriptionValue}
-            onChange={onDescriptionChange}
-            variant="doc"
-            className="min-h-24"
-            placeholder="Add a description… rich text: headings, lists, code, checkboxes, @mentions"
-            onUploadImage={uploadForTask}
-            mentionItems={mentionItems}
-            onOpenThread={(threadId) => navigate.toThread(threadId)}
-          />
-
-          <div className="mb-1 mt-3 flex items-center gap-1">
-            <button
-              type="button"
-              title="Reactions coming soon"
-              aria-label="Add reaction"
-              disabled
-              className="flex size-6.5 items-center justify-center rounded-md text-muted-foreground opacity-50"
-            >
-              <HugeiconsIcon icon={SmilePlusIcon} className="size-4" />
-            </button>
-            <button
-              type="button"
-              title="Attach file"
-              aria-label="Attach file"
-              className="flex size-6.5 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Icon name="Paperclip" className="size-4" />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(event) => {
-                void onPickFiles(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </div>
-
-          <AttachmentsGrid
-            attachments={attachments.data ?? []}
-            onRemove={async (attachment) => {
-              const result = await rpc.call("deleteAttachment", {
-                attachmentId: attachment.id,
-                removeDescriptionReferences: true,
-              });
-              if (!result.ok) throw new Error(result.error.message);
-              attachments.refresh();
-            }}
-            onError={(message) => push(message)}
-          />
-
-          <div className="mt-6">
-            {(threads.data ?? []).length > 0 ? (
-              <ThreadsSection
-                threads={threads.data ?? []}
-                pullRequests={pullRequests.data?.pullRequests}
-                unavailableThreadIds={
-                  pullRequests.data?.unavailableThreadIds ?? []
-                }
-                onDetach={async (thread) => {
-                  await delegationRpc.call("taskThreadsDetach", {
-                    taskId: task.id,
-                    threadId: thread.threadId,
-                  });
-                  threads.refresh();
-                  pullRequests.refresh();
-                }}
-                onError={(message) => push(message)}
-              />
-            ) : null}
-            <div className="flex items-center gap-1 pt-1">
-              <NewThreadButton
-                target={{ kind: "task", taskId: task.id }}
-                projectId={task.projectId}
-                linked={project?.linkedBbProjectId !== null}
-                onError={push}
-              />
-              <AttachThreadPicker
-                target={{ kind: "task", taskId: task.id }}
-                attachedThreadIds={(threads.data ?? []).map(
-                  (thread) => thread.threadId,
-                )}
-                onError={push}
-              />
-            </div>
-          </div>
-
-          <div className="mt-1">
-            <TaskActivity taskId={task.id} />
-          </div>
-        </div>
-
+    <DetailLayout
+      toasts={toasts}
+      onDismissToast={dismiss}
+      rail={
         <PropertiesRail
           task={task}
           project={project}
@@ -339,9 +231,96 @@ function TaskDetail({ task }: { task: Task }) {
           onError={(message) => push(message)}
           className="hidden @[45rem]:block"
         />
+      }
+    >
+      <EditableTitle
+        id={task.id}
+        title={task.title}
+        label="Task title"
+        onSave={(title) => void updateTask({ title })}
+      />
+
+      <InlineProperties
+        task={task}
+        labels={labels.data}
+        onUpdate={(update) => void updateTask(update)}
+        className="mb-4 @[45rem]:hidden"
+      />
+
+      <TasksEditor
+        value={descriptionValue}
+        onChange={onDescriptionChange}
+        variant="doc"
+        className="min-h-24"
+        placeholder="Add a description… rich text: headings, lists, code, checkboxes, @mentions"
+        onUploadImage={uploadForTask}
+        mentionItems={mentionItems}
+        onOpenThread={(threadId) => navigate.toThread(threadId)}
+      />
+
+      <DetailAttachments
+        attachments={attachments.data ?? []}
+        leading={
+          <button
+            type="button"
+            title="Reactions coming soon"
+            aria-label="Add reaction"
+            disabled
+            className="flex size-6.5 items-center justify-center rounded-md text-muted-foreground opacity-50"
+          >
+            <HugeiconsIcon icon={SmilePlusIcon} className="size-4" />
+          </button>
+        }
+        onPickFiles={onPickFiles}
+        onRemove={async (attachment) => {
+          const result = await rpc.call("deleteAttachment", {
+            attachmentId: attachment.id,
+            removeDescriptionReferences: true,
+          });
+          if (!result.ok) throw new Error(result.error.message);
+          attachments.refresh();
+        }}
+        onError={(message) => push(message)}
+      />
+
+      <div className="mt-6">
+        {(threads.data ?? []).length > 0 ? (
+          <ThreadsSection
+            threads={threads.data ?? []}
+            pullRequests={pullRequests.data?.pullRequests}
+            unavailableThreadIds={pullRequests.data?.unavailableThreadIds ?? []}
+            onDetach={async (thread) => {
+              await delegationRpc.call("taskThreadsDetach", {
+                taskId: task.id,
+                threadId: thread.threadId,
+              });
+              threads.refresh();
+              pullRequests.refresh();
+            }}
+            onError={(message) => push(message)}
+          />
+        ) : null}
+        <div className="flex items-center gap-1 pt-1">
+          <NewThreadButton
+            target={{ kind: "task", taskId: task.id }}
+            projectId={task.projectId}
+            linked={project?.linkedBbProjectId !== null}
+            onError={push}
+          />
+          <AttachThreadPicker
+            target={{ kind: "task", taskId: task.id }}
+            attachedThreadIds={(threads.data ?? []).map(
+              (thread) => thread.threadId,
+            )}
+            onError={push}
+          />
+        </div>
       </div>
-      <DetailToasts toasts={toasts} onDismiss={dismiss} />
-    </div>
+
+      <div className="mt-1">
+        <TaskActivity taskId={task.id} />
+      </div>
+    </DetailLayout>
   );
 }
 

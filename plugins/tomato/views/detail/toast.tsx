@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 
-interface DetailToast {
+export interface DetailToast {
   id: number;
   message: string;
 }

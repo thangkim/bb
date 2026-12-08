@@ -419,13 +419,14 @@ describe("projects list", () => {
     ).toEqual([LAUNCH.id, POLISH.id]);
   });
 
-  it("shows priority and task progress on each row", async () => {
+  it("shows task progress on each row without a priority chip", async () => {
     const slot = renderList();
     const row = await projectRow(slot, LAUNCH.id);
-    expect(within(row).getByText("P2")).toBeDefined();
-    expect(within(row).getByText("25%")).toBeDefined();
-    const bar = within(row).getByTitle("1/4 tasks done · agent working");
-    expect(bar.querySelector(".animate-pulse")).not.toBeNull();
+    expect(within(row).queryByText("P2")).toBeNull();
+    expect(within(row).getByText("1/4")).toBeDefined();
+    expect(
+      within(row).getByTitle("1/4 tasks done · agent working"),
+    ).toBeDefined();
   });
 
   it("collapses and expands a status section from its header", async () => {
@@ -520,19 +521,43 @@ describe("projects list", () => {
     await within(row).findByRole("checkbox", { name: "Mark Task 1 not done" });
   });
 
-  it("shows a task's priority beside its thread actions and changes it", async () => {
+  it("toggles a task's threads when its title is clicked", async () => {
+    const first = task(1);
+    const slot = renderList({
+      tasks: [first],
+      threadsByTask: { [first.id]: [thread(first.id, "W1")] },
+      sidebarThreadIds: ["thr_W1"],
+    });
+    const row = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
+    const title = await within(row).findByRole("button", { name: "Task 1" });
+    expect(title.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(title);
+    expect(title.getAttribute("aria-expanded")).toBe("true");
+    await within(row).findByRole("button", { name: /Worker/ });
+    fireEvent.click(title);
+    expect(title.getAttribute("aria-expanded")).toBe("false");
+    expect(slot.navigateCalls).toEqual([]);
+    expect(
+      within(row).queryByRole("button", { name: "Open Task 1 details" }),
+    ).toBeNull();
+    fireEvent.click(title);
+    expect(
+      within(row).getByRole("button", { name: "Open Task 1 details" }),
+    ).toBeDefined();
+  });
+
+  it("changes a task's priority from its context menu", async () => {
     const slot = renderList();
     const row = await projectRow(slot, LAUNCH.id);
     fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
     await within(row).findByRole("checkbox", { name: "Mark Task 1 done" });
     const taskRow = row.querySelector('[data-task-key="LCH-1"]') as HTMLElement;
-    fireEvent.click(
-      within(taskRow).getByRole("button", { name: "Show attached threads" }),
-    );
-    const priority = await within(taskRow).findByRole("button", {
-      name: "Set priority, currently No priority",
-    });
-    fireEvent.click(priority);
+    expect(
+      within(taskRow).queryByRole("button", { name: /Set priority/ }),
+    ).toBeNull();
+    fireEvent.contextMenu(taskRow);
+    fireEvent.click(await slot.findByRole("menuitem", { name: /Priority/ }));
     fireEvent.click(await slot.findByRole("menuitem", { name: /High/ }));
     await waitFor(() =>
       expect(
@@ -650,7 +675,7 @@ describe("projects list", () => {
     ]);
   });
 
-  it("puts a task's priority and thread actions right under its name, above its threads", async () => {
+  it("shows a task's thread actions only once its threads are expanded", async () => {
     const first = task(1);
     const slot = renderList({
       tasks: [first],
@@ -659,18 +684,13 @@ describe("projects list", () => {
     });
     const row = await projectRow(slot, LAUNCH.id);
     fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
-    fireEvent.click(
-      await within(row).findByRole("button", {
-        name: "Show attached threads",
-      }),
-    );
-    const worker = await within(row).findByRole("button", { name: /Worker/ });
-    const priority = within(row).getByRole("button", {
-      name: "Set priority, currently No priority",
+    const toggle = await within(row).findByRole("button", {
+      name: "Show attached threads",
     });
+    expect(within(row).queryByRole("button", { name: /^Worker/ })).toBeNull();
+    fireEvent.click(toggle);
     expect(
-      priority.compareDocumentPosition(worker) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      await within(row).findByRole("button", { name: /^Worker/ }),
     ).toBeTruthy();
   });
 
@@ -1192,24 +1212,52 @@ describe("projects list", () => {
     );
   });
 
-  it("has no done checkbox and a hover chevron on the right that toggles the tasks", async () => {
+  it("shows a done checkbox on the left and a hover chevron on the right that toggles the tasks", async () => {
     const slot = renderList();
     const row = await projectRow(slot, PLANNED.id);
-    expect(within(row).queryByRole("checkbox")).toBeNull();
+    const checkbox = within(row).getByRole("checkbox", {
+      name: "Mark Planned done",
+    });
+    expect(checkbox.getAttribute("aria-checked")).toBe("false");
     const toggle = within(row).getByRole("button", { name: "Show tasks" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    const controls = toggle.parentElement as HTMLElement;
-    expect(controls.className).toContain("col-start-2");
-    expect(controls.className).toContain("opacity-0");
-    expect(controls.className).toContain("group-hover/project:opacity-100");
+    expect(
+      (toggle.parentElement as HTMLElement).className,
+    ).toContain("col-start-3");
+    expect(toggle.className).toContain("opacity-0");
+    expect(toggle.className).toContain("group-hover/project:opacity-100");
     fireEvent.click(toggle);
     const hide = within(row).getByRole("button", { name: "Hide tasks" });
     expect(hide.getAttribute("aria-expanded")).toBe("true");
-    expect((hide.parentElement as HTMLElement).className).not.toContain(
-      "opacity-0",
-    );
+    expect(hide.className).not.toContain("opacity-0");
     fireEvent.click(hide);
     within(row).getByRole("button", { name: "Show tasks" });
+  });
+
+  it("completes a project from the row checkbox and reopens it without touching tasks", async () => {
+    const slot = renderList();
+    const row = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(
+      within(row).getByRole("checkbox", { name: "Mark Launch done" }),
+    );
+    await waitFor(() =>
+      expect(
+        slot.rpcCalls
+          .filter((call) => call.method === "completeProject")
+          .map((call) => rpcInput(call.input)),
+      ).toEqual([{ projectId: LAUNCH.id }]),
+    );
+    const done = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(
+      within(done).getByRole("checkbox", { name: "Mark Launch not done" }),
+    );
+    await waitFor(() =>
+      expect(
+        slot.rpcCalls
+          .filter((call) => call.method === "updateProject")
+          .map((call) => rpcInput(call.input)),
+      ).toContainEqual({ projectId: LAUNCH.id, status: "todo" }),
+    );
   });
 
   it("changes a project's status from its right-click menu", async () => {

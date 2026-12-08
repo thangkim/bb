@@ -297,7 +297,13 @@ function ProjectDetail({
           />
         </div>
         <span className="flex items-center gap-2 text-xs text-subtle-foreground">
-          <ProgressBar done={done} total={total} active={working} />
+          <ProgressBar
+            done={done}
+            total={total}
+            active={working}
+            label="count"
+            showBar={false}
+          />
         </span>
       </div>
 

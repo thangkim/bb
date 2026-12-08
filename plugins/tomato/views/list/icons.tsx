@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 const STATUS_COLOR_CLASS: Record<ProjectStatus, string> = {
   backlog: "text-subtle-foreground",
   todo: "text-subtle-foreground",
-  in_progress: "text-attention",
+  in_progress: "text-blue-600 dark:text-blue-400",
   in_review: "text-timeline-accent",
   done: "text-success",
   canceled: "text-subtle-foreground",
@@ -186,9 +186,11 @@ export function PriorityTag({
 
 export function TaskCheckbox({
   done,
+  priority = "none",
   className,
 }: {
   done: boolean;
+  priority?: Priority;
   className?: string;
 }) {
   return (
@@ -197,7 +199,10 @@ export function TaskCheckbox({
       aria-hidden
       className={cn(
         "size-3.5 shrink-0",
-        done ? "text-success" : "text-subtle-foreground",
+        done
+          ? "text-success"
+          : PRIORITY_TAG_META[priority]?.textClassName ??
+              "text-subtle-foreground",
         className,
       )}
     >

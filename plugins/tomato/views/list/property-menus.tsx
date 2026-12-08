@@ -460,6 +460,34 @@ export function TaskContextMenu({
           <span>Rename</span>
         </ContextMenuItem>
 
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>
+            <PriorityIcon priority={task.priority} />
+            <span>Priority</span>
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent className="min-w-44">
+            {PRIORITY_MENU_ORDER.map((priority) => (
+              <ContextMenuItem
+                key={priority}
+                aria-current={priority === task.priority ? "true" : undefined}
+                onSelect={() => {
+                  if (priority !== task.priority) {
+                    onEdit(task, { priority });
+                  }
+                }}
+              >
+                <span className="flex flex-1 items-center gap-2">
+                  <PriorityIcon priority={priority} />
+                  {PRIORITY_LABELS[priority]}
+                </span>
+                {priority === task.priority ? (
+                  <Icon name="Check" aria-hidden className="size-3.5" />
+                ) : null}
+              </ContextMenuItem>
+            ))}
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+
         <DueDateSubmenu
           dueDate={task.dueDate}
           onChange={(dueDate) => onEdit(task, { dueDate })}
