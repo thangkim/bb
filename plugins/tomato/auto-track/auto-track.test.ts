@@ -6,11 +6,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { registerAgentConfiguration } from "../agents";
 import { createStore } from "../api";
-import {
-  TOMATO_SKILL,
-  READ_BRIEF_TOOL,
-  registerProjectBrief,
-} from "../brief";
+import { TOMATO_SKILL, READ_BRIEF_TOOL, registerProjectBrief } from "../brief";
 import { registerAutoTrack, TRACK_THREAD_TOOL } from ".";
 
 function setup(options: { enabled?: boolean } = {}) {
@@ -144,7 +140,6 @@ describe("auto-track new threads", () => {
     expect(projectThread.tools.map((tool) => tool.name)).toContain(
       READ_BRIEF_TOOL,
     );
-    expect(projectThread.instructions).not.toContain(TRACK_THREAD_TOOL);
 
     const sideChat = await resolve(harness, {
       origin: { kind: "fork", pluginId: "side-chat" },
@@ -156,6 +151,44 @@ describe("auto-track new threads", () => {
 
     const disabled = setup({ enabled: false });
     expect((await resolve(disabled.harness)).tools).toEqual([]);
+  });
+
+  it("offers project-attached threads without a task the tool for their project only", async () => {
+    const { harness, store, linked } = setup();
+    store.tasks.upsertProjectThread({
+      projectId: linked.id,
+      threadId: "thr_project",
+      title: "Project thread",
+    });
+
+    const config = await resolve(harness, { threadId: "thr_project" });
+
+    expect(config.tools.map((tool) => tool.name)).toContain(TRACK_THREAD_TOOL);
+    expect(config.instructions).toContain('TP "Task plugin"');
+    expect(config.instructions).not.toContain("BS ");
+
+    await harness.callAgentTool(
+      TRACK_THREAD_TOOL,
+      { project: "TP", title: "Track project threads" },
+      { threadId: "thr_project" },
+    );
+    const after = await resolve(harness, { threadId: "thr_project" });
+    expect(after.tools.map((tool) => tool.name)).not.toContain(
+      TRACK_THREAD_TOOL,
+    );
+  });
+
+  it("rejects titles longer than 6 words", async () => {
+    const { harness, store } = setup();
+
+    const result = await harness.callAgentTool(
+      TRACK_THREAD_TOOL,
+      { project: "TP", title: "Fix the side nav bar on a phone" },
+      { threadId: "thr_new" },
+    );
+
+    expect(text(result)).toMatch(/too long/);
+    expect(store.tasks.listTasks()).toHaveLength(0);
   });
 
   it("creates the task in the chosen project and attaches the thread once", async () => {

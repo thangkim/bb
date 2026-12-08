@@ -88,7 +88,7 @@ describe("Task directive card", () => {
     );
 
     const main = await slot.findByRole("button", {
-      name: "TSK-4 — Ship task embeds, not done, high priority — open in side panel",
+      name: "TSK-4 — Ship task embeds, not done, P2 priority — open in side panel",
     });
     expect(main).toBeTruthy();
     expect(slot.rpcCalls).toContainEqual({

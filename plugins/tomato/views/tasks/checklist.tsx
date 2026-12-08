@@ -22,7 +22,6 @@ import {
 } from "../list/data.js";
 import {
   ItemRowCheckbox,
-  ItemRowDetailsButton,
   ItemRowGrid,
 } from "../list/item-row.js";
 import { TaskCheckbox } from "../list/icons.js";
@@ -125,6 +124,9 @@ function LabelChips({
 }
 
 const NO_THREADS: readonly TaskThread[] = [];
+
+const HOVER_REVEAL_CLASS =
+  "opacity-0 transition-opacity group-hover/task:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100";
 
 export function ThreadRow({ thread }: { thread: TaskThread }) {
   return (
@@ -229,6 +231,7 @@ function TaskChecklistRow({
   );
   const threads = useThreadsByRecentActivity(visibleThreads);
   const working = (meta?.activeThreads.length ?? 0) > 0;
+  const hasLabels = task.labelIds.some((id) => labelsById.has(id));
   const threadDrop = useThreadDropTarget(
     { kind: "task", taskId: task.id },
     onError,
@@ -304,25 +307,23 @@ function TaskChecklistRow({
                 />
               </div>
             ) : (
-              <span
+              <button
+                type="button"
+                aria-label={`Open ${task.title} details`}
+                onClick={() =>
+                  navigation.go({ kind: "task", taskKey: task.key })
+                }
                 className={cn(
-                  "col-start-2 row-start-1 min-w-0 truncate pt-0.5 text-sm",
+                  "relative z-10 col-start-2 row-start-1 min-w-0 max-w-full cursor-pointer justify-self-start truncate rounded-sm p-0 pt-0.5 text-left text-sm hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   done && "text-muted-foreground line-through",
                 )}
               >
                 {task.title}
-              </span>
+              </button>
             )
           }
           trailing={
             <>
-              {!threadsOpen && task.dueDate !== null ? (
-                <DueDateChip
-                  dueDate={task.dueDate}
-                  onChange={(dueDate) => onEdit(task, { dueDate })}
-                  className="border-0 px-1 hover:bg-state-hover"
-                />
-              ) : null}
               <button
                 type="button"
                 aria-expanded={threadsOpen}
@@ -347,34 +348,14 @@ function TaskChecklistRow({
             </>
           }
           meta={
-            !threadsOpen ? null : (
+            !threadsOpen && !hasLabels && task.dueDate === null ? null : (
               <>
-                <DueDateChip
-                  dueDate={task.dueDate}
-                  onChange={(dueDate) => onEdit(task, { dueDate })}
+                <div
                   className={cn(
-                    "border-0 hover:bg-state-hover",
-                    task.dueDate === null
-                      ? "size-5 justify-center px-0"
-                      : "px-1",
+                    "relative z-10 min-w-0",
+                    !hasLabels && !threadsOpen && HOVER_REVEAL_CLASS,
                   )}
-                />
-                <div className="relative z-10 flex items-center gap-0.5">
-                  <NewThreadButton
-                    target={{ kind: "task", taskId: task.id }}
-                    projectId={task.projectId}
-                    linked={unlinkedProjectId === null}
-                    onError={onError}
-                    compact
-                  />
-                  <AttachThreadPicker
-                    target={{ kind: "task", taskId: task.id }}
-                    attachedThreadIds={threads.map((thread) => thread.threadId)}
-                    onError={onError}
-                    compact
-                  />
-                </div>
-                <div className="relative z-10 min-w-0">
+                >
                   <LabelChips
                     task={task}
                     labelsById={labelsById}
@@ -382,13 +363,51 @@ function TaskChecklistRow({
                     onEdit={onEdit}
                   />
                 </div>
-                <ItemRowDetailsButton
-                  label={`Open ${task.title} details`}
-                  onOpen={() =>
-                    navigation.go({ kind: "task", taskKey: task.key })
-                  }
-                  revealClass="group-hover/task:opacity-100"
-                />
+                {threadsOpen || task.dueDate !== null ? (
+                  <div
+                    className={cn(
+                      "relative z-10",
+                      task.dueDate === null && HOVER_REVEAL_CLASS,
+                    )}
+                  >
+                    <DueDateChip
+                      dueDate={task.dueDate}
+                      onChange={(dueDate) => onEdit(task, { dueDate })}
+                      className={cn(
+                        "border-0 hover:bg-state-hover",
+                        task.dueDate === null
+                          ? "size-5 justify-center px-0"
+                          : "px-1",
+                      )}
+                    />
+                  </div>
+                ) : null}
+                {threadsOpen ? (
+                  <>
+                    <div
+                      className={cn(
+                        "relative z-10 flex items-center gap-0.5",
+                        HOVER_REVEAL_CLASS,
+                      )}
+                    >
+                      <NewThreadButton
+                        target={{ kind: "task", taskId: task.id }}
+                        projectId={task.projectId}
+                        linked={unlinkedProjectId === null}
+                        onError={onError}
+                        compact
+                      />
+                      <AttachThreadPicker
+                        target={{ kind: "task", taskId: task.id }}
+                        attachedThreadIds={threads.map(
+                          (thread) => thread.threadId,
+                        )}
+                        onError={onError}
+                        compact
+                      />
+                    </div>
+                  </>
+                ) : null}
               </>
             )
           }

@@ -140,7 +140,7 @@ export function ListFilterMenu({
               }
             >
               <span className="flex items-center gap-2">
-                <StatusIcon status={status} className="size-3" />
+                <StatusIcon status={status} className="size-3.5" />
                 {STATUS_LABELS[status]}
               </span>
             </DropdownMenuCheckboxItem>
@@ -168,7 +168,7 @@ export function ListFilterMenu({
               }
             >
               <span className="flex items-center gap-2">
-                <PriorityIcon priority={priority} className="size-3" />
+                <PriorityIcon priority={priority} className="size-3.5" />
                 {PRIORITY_LABELS[priority]}
               </span>
             </DropdownMenuCheckboxItem>

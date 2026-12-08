@@ -2,8 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 
 export const COLLAPSED_STATUSES_STORAGE_KEY =
   "bb-tomato:list-collapsed-statuses";
-export const EXPANDED_PROJECTS_STORAGE_KEY =
-  "bb-tomato:list-expanded-projects";
+export const EXPANDED_PROJECTS_STORAGE_KEY = "bb-tomato:list-expanded-projects";
 export const COLLAPSED_PROJECT_THREADS_STORAGE_KEY =
   "bb-tomato:list-collapsed-project-threads";
 export const COLLAPSED_FOLDERS_STORAGE_KEY =
@@ -62,6 +61,19 @@ export function toggleStoredId(key: ToggleSetStorageKey, id: string): void {
   const next = new Set(readToggleSet(key));
   if (next.has(id)) next.delete(id);
   else next.add(id);
+  try {
+    window.localStorage.setItem(key, JSON.stringify([...next]));
+  } catch {
+    snapshots.set(key, { raw: readRaw(key), ids: next });
+  }
+  notify(key);
+}
+
+export function setStoredIds(
+  key: ToggleSetStorageKey,
+  ids: Iterable<string>,
+): void {
+  const next = new Set(ids);
   try {
     window.localStorage.setItem(key, JSON.stringify([...next]));
   } catch {

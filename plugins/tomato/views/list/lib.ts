@@ -16,10 +16,10 @@ export const STATUS_LABELS: Record<ProjectStatus, string> = {
 };
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
-  urgent: "Urgent",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
+  urgent: "P1",
+  high: "P2",
+  medium: "P3",
+  low: "P4",
   none: "No priority",
 };
 

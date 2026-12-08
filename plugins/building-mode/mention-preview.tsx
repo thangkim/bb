@@ -218,7 +218,8 @@ export function AnnotationMentionPreviewOverlay() {
       if (element !== null && popoverRef.current?.contains(element)) return;
       closeNow();
     }
-    function onKeyDown() {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey) return;
       closeNow();
     }
     function relayout(event: Event) {
@@ -294,9 +295,8 @@ export function AnnotationMentionPreviewOverlay() {
       role="tooltip"
       aria-label="Annotation prompt"
       data-building-mode-mention-preview=""
-      onMouseDown={(event) => event.preventDefault()}
       style={placementStyle(placement)}
-      className="pointer-events-auto fixed z-50 flex flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
+      className="pointer-events-auto fixed z-50 flex select-text flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
     >
       <div className="shrink-0 border-b border-border px-3 py-1.5 text-2xs text-muted-foreground">
         Prompt sent with this annotation

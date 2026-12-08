@@ -11,7 +11,7 @@ const STATUS_COLORS: Record<ProjectStatus, string> = {
   backlog: "var(--muted-foreground)",
   todo: "var(--muted-foreground)",
   in_progress: "var(--attention)",
-  in_review: "var(--timeline-accent)",
+  in_review: "var(--color-purple-500)",
   done: "var(--success)",
   canceled: "var(--muted-foreground)",
 };
@@ -91,61 +91,6 @@ export function StatusIcon({
           />
         </>
       ) : null}
-    </svg>
-  );
-}
-
-export function PriorityIcon({
-  priority,
-  className,
-}: {
-  priority: Priority;
-  className?: string;
-}) {
-  if (priority === "urgent") {
-    return (
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-3.5 shrink-0 items-center justify-center rounded-xs bg-warning text-2xs font-extrabold",
-          className,
-        )}
-        style={{ color: "var(--canvas)" }}
-      >
-        !
-      </span>
-    );
-  }
-  const lit =
-    priority === "high"
-      ? 3
-      : priority === "medium"
-        ? 2
-        : priority === "low"
-          ? 1
-          : 0;
-  const heights = [5, 8, 11];
-  return (
-    <svg
-      viewBox="0 0 14 14"
-      aria-hidden
-      className={cn(
-        "size-3.5 shrink-0",
-        priority === "none" ? "opacity-40" : undefined,
-        className,
-      )}
-    >
-      {heights.map((height, index) => (
-        <rect
-          key={index}
-          x={1.5 + index * 4.5}
-          y={12.5 - height}
-          width="3"
-          height={height}
-          rx="1"
-          fill={index < lit ? "var(--muted-foreground)" : "var(--muted)"}
-        />
-      ))}
     </svg>
   );
 }

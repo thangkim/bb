@@ -12,13 +12,8 @@ import { PRIORITIES, PROJECT_STATUSES } from "../../shared/contract.js";
 import type { Preset } from "../../shared/contract.js";
 import { errorMessage } from "../../shared/errors.js";
 import { useTasksQuery, useTasksRpc } from "../../shell/data.js";
-import {
-  PriorityIcon,
-  StatusIcon,
-  formatDueDate,
-  isActiveThread,
-} from "./meta.js";
-import { TaskCheckbox } from "../list/icons.js";
+import { StatusIcon, formatDueDate, isActiveThread } from "./meta.js";
+import { priorityTagLabel, TaskCheckbox } from "../list/icons.js";
 import {
   DUE_DATE_PRESETS,
   localIsoDate,
@@ -68,15 +63,24 @@ interface TaskPropertiesProps {
   onUpdate: (update: TaskPropertyUpdate) => void;
 }
 
-function LabelChip({ label }: { label: Label }) {
+function LabelChip({
+  label,
+  onRemove,
+}: {
+  label: Label;
+  onRemove: () => void;
+}) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-2xs text-muted-foreground">
-      <span
-        aria-hidden
-        className="size-1.5 rounded-full"
-        style={{ backgroundColor: label.color }}
-      />
+    <span className={CHIP_CLASS}>
       {label.name}
+      <button
+        type="button"
+        aria-label={`Remove label ${label.name}`}
+        onClick={onRemove}
+        className="-mr-1 flex size-4 cursor-pointer items-center justify-center rounded-sm hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        <Icon name="X" className="size-3" />
+      </button>
     </span>
   );
 }
@@ -158,15 +162,15 @@ export function PriorityMenu({
           aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
           className={triggerClassName}
         >
-          <PriorityIcon priority={priority} />
-          {PRIORITY_LABELS[priority]}
+          <TaskCheckbox done={false} priority={priority} />
+          {priorityTagLabel(priority) ?? PRIORITY_LABELS[priority]}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        {PRIORITIES.map((option) => (
+        {PRIORITIES.filter((option) => option !== "none").map((option) => (
           <DropdownMenuItem key={option} onSelect={() => onChange(option)}>
-            <PriorityIcon priority={option} />
-            {PRIORITY_LABELS[option]}
+            <TaskCheckbox done={false} priority={option} />
+            {priorityTagLabel(option)}
             {option === priority ? (
               <Icon name="Check" className="ml-auto size-3.5" />
             ) : null}
@@ -253,6 +257,12 @@ function LabelsMenu({
   const rpc = useTasksRpc();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const deleteLabel = async (labelId: string) => {
+    setConfirmDeleteId(null);
+    await rpc.call("deleteLabel", { labelId });
+  };
 
   const toggle = (labelId: string) => {
     const next = task.labelIds.includes(labelId)
@@ -279,7 +289,13 @@ function LabelsMenu({
 
   const labelList = labels ?? [];
   return (
-    <Popover onOpenChange={(open) => open || setQuery("")}>
+    <Popover
+      onOpenChange={(open) => {
+        if (open) return;
+        setQuery("");
+        setConfirmDeleteId(null);
+      }}
+    >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent className="w-56 p-0" align="start">
         <Command>
@@ -328,15 +344,37 @@ function LabelsMenu({
                     value={label.name}
                     onSelect={() => toggle(label.id)}
                   >
-                    <span
-                      aria-hidden
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: label.color }}
-                    />
                     <span className="flex-1">{label.name}</span>
                     {task.labelIds.includes(label.id) ? (
                       <Icon name="Check" className="size-3.5" />
                     ) : null}
+                    <button
+                      type="button"
+                      aria-label={
+                        confirmDeleteId === label.id
+                          ? `Confirm delete label ${label.name}`
+                          : `Delete label ${label.name}`
+                      }
+                      className={cn(
+                        "flex h-5 cursor-pointer items-center justify-center rounded-sm px-1 text-xs text-muted-foreground hover:bg-state-hover hover:text-destructive",
+                        confirmDeleteId === label.id && "text-destructive",
+                      )}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (confirmDeleteId === label.id) {
+                          void deleteLabel(label.id);
+                        } else {
+                          setConfirmDeleteId(label.id);
+                        }
+                      }}
+                    >
+                      {confirmDeleteId === label.id ? (
+                        "Delete?"
+                      ) : (
+                        <Icon name="Trash2" className="size-3.5" />
+                      )}
+                    </button>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -547,7 +585,15 @@ export function PropertiesRail({
       </div>
       <div className="flex flex-wrap items-center gap-1 py-0.5">
         {taskLabels.map((label) => (
-          <LabelChip key={label.id} label={label} />
+          <LabelChip
+            key={label.id}
+            label={label}
+            onRemove={() =>
+              onUpdate({
+                labelIds: task.labelIds.filter((id) => id !== label.id),
+              })
+            }
+          />
         ))}
         <LabelsMenu task={task} labels={labels} onUpdate={onUpdate}>
           <button
@@ -656,7 +702,15 @@ export function InlineProperties({
         triggerClassName={CHIP_CLASS}
       />
       {taskLabels.map((label) => (
-        <LabelChip key={label.id} label={label} />
+        <LabelChip
+          key={label.id}
+          label={label}
+          onRemove={() =>
+            onUpdate({
+              labelIds: task.labelIds.filter((id) => id !== label.id),
+            })
+          }
+        />
       ))}
       <LabelsMenu task={task} labels={labels} onUpdate={onUpdate}>
         <button

@@ -167,7 +167,9 @@ each renders its own card.
 - `autoTrackThreads` (default true) gives a new thread with no task or project
   attached the `tomato_track_thread` tool and instructions to file a 2-5 word
   task in the best-fitting project. Call it once, before other work; it does
-  nothing when the thread is already attached to a task.
+  nothing when the thread is already attached to a task. A thread attached
+  only to a project gets the same tool, limited to that project. Titles over
+  6 words or 40 characters are rejected.
 - Repeatable options (`--label`, `--status`, `--priority`, `--add-label`,
   `--remove-label`) accept a repeated flag or one comma-separated list.
 - Unknown options and stray arguments are errors, never ignored, and every

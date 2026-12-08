@@ -16,7 +16,6 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import {
   ItemRowCheckbox,
-  ItemRowDetailsButton,
   ItemRowGrid,
 } from "./item-row.js";
 import {
@@ -181,9 +180,14 @@ export function ProjectRow({
             />
           }
           title={
-            <span className="col-start-2 row-start-1 min-w-0 truncate pt-0.5 text-sm">
+            <button
+              type="button"
+              aria-label={`Open ${project.name} details`}
+              onClick={onOpen}
+              className="relative z-10 col-start-2 row-start-1 min-w-0 max-w-full cursor-pointer justify-self-start truncate rounded-sm p-0 pt-0.5 text-left text-sm hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               {project.name}
-            </span>
+            </button>
           }
           trailing={
             <>
@@ -255,11 +259,6 @@ export function ProjectRow({
                   </ActionTooltip>
                 ) : null}
               </ProjectThreadActions>
-              <ItemRowDetailsButton
-                label={`Open ${project.name} details`}
-                onOpen={onOpen}
-                revealClass="group-hover/project:opacity-100"
-              />
             </>
           }
         />

@@ -521,7 +521,7 @@ describe("projects list", () => {
     await within(row).findByRole("checkbox", { name: "Mark Task 1 not done" });
   });
 
-  it("toggles a task's threads when its title is clicked", async () => {
+  it("toggles a task's threads from the row and opens details from the title", async () => {
     const first = task(1);
     const slot = renderList({
       tasks: [first],
@@ -538,13 +538,11 @@ describe("projects list", () => {
     fireEvent.click(title);
     expect(title.getAttribute("aria-expanded")).toBe("false");
     expect(slot.navigateCalls).toEqual([]);
-    expect(
-      within(row).queryByRole("button", { name: "Open Task 1 details" }),
-    ).toBeNull();
-    fireEvent.click(title);
-    expect(
+    expect(within(row).queryByRole("button", { name: "Details" })).toBeNull();
+    fireEvent.click(
       within(row).getByRole("button", { name: "Open Task 1 details" }),
-    ).toBeDefined();
+    );
+    expect(slot.navigateCalls).toHaveLength(1);
   });
 
   it("changes a task's priority from its context menu", async () => {
@@ -558,7 +556,7 @@ describe("projects list", () => {
     ).toBeNull();
     fireEvent.contextMenu(taskRow);
     fireEvent.click(await slot.findByRole("menuitem", { name: /Priority/ }));
-    fireEvent.click(await slot.findByRole("menuitem", { name: /High/ }));
+    fireEvent.click(await slot.findByRole("menuitem", { name: /P2/ }));
     await waitFor(() =>
       expect(
         slot.rpcCalls
@@ -1161,6 +1159,19 @@ describe("projects list", () => {
     );
   });
 
+  it("expands and collapses every project from the topbar button", async () => {
+    const slot = renderList();
+    const row = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(
+      await slot.findByRole("button", { name: "Expand all projects" }),
+    );
+    within(row).getByRole("button", { name: "Collapse Launch" });
+    fireEvent.click(
+      await slot.findByRole("button", { name: "Collapse all projects" }),
+    );
+    within(row).getByRole("button", { name: "Expand Launch" });
+  });
+
   it("opens the project page from the Details button", async () => {
     const slot = renderList();
     const row = await projectRow(slot, LAUNCH.id);
@@ -1221,9 +1232,9 @@ describe("projects list", () => {
     expect(checkbox.getAttribute("aria-checked")).toBe("false");
     const toggle = within(row).getByRole("button", { name: "Show tasks" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(
-      (toggle.parentElement as HTMLElement).className,
-    ).toContain("col-start-3");
+    expect((toggle.parentElement as HTMLElement).className).toContain(
+      "col-start-3",
+    );
     expect(toggle.className).toContain("opacity-0");
     expect(toggle.className).toContain("group-hover/project:opacity-100");
     fireEvent.click(toggle);

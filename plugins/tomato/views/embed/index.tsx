@@ -13,7 +13,7 @@ import { TasksRefreshProvider } from "../../shell/refresh.js";
 import { PANEL_PATH, tasksRouteToSubPath } from "../../shell/routes.js";
 import { DetailView } from "../detail/index.js";
 import { PRIORITY_LABELS } from "../list/lib.js";
-import { PriorityIcon, TaskCheckbox } from "../list/icons.js";
+import { PriorityTag, TaskCheckbox } from "../list/icons.js";
 
 const TASK_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,9}-\d+$/;
 
@@ -134,7 +134,7 @@ function embedAriaLabel(task: Task): string {
     task.status === "done" ? "done" : "not done",
   ];
   if (task.priority !== "none") {
-    parts.push(`${PRIORITY_LABELS[task.priority].toLowerCase()} priority`);
+    parts.push(`${PRIORITY_LABELS[task.priority]} priority`);
   }
   return `${parts.join(", ")} — open in side panel`;
 }
@@ -258,7 +258,7 @@ export function TaskDirectiveCard({ attributes }: PluginMessageDirectiveProps) {
         </span>
         {task.priority !== "none" ? (
           <span aria-hidden className="shrink-0">
-            <PriorityIcon priority={task.priority} />
+            <PriorityTag priority={task.priority} />
           </span>
         ) : null}
       </button>

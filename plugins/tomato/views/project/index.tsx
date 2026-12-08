@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import CheckmarkSquare02Icon from "@hugeicons/core-free-icons/CheckmarkSquare02Icon";
 import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 import type {
   Project,
@@ -283,7 +285,7 @@ function ProjectDetail({
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 @[45rem]:hidden">
+        <div className="contents @[45rem]:hidden">
           <ProjectProperties
             project={project}
             triggerClassName={CHIP_CLASS}
@@ -296,7 +298,12 @@ function ProjectDetail({
             triggerClassName={cn(CHIP_CLASS, "max-w-48")}
           />
         </div>
-        <span className="flex items-center gap-2 text-xs text-subtle-foreground">
+        <span className="flex items-center gap-1 text-xs text-subtle-foreground">
+          <HugeiconsIcon
+            icon={CheckmarkSquare02Icon}
+            aria-hidden
+            className="size-3.5 shrink-0"
+          />
           <ProgressBar
             done={done}
             total={total}

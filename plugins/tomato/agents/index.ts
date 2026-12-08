@@ -3,6 +3,8 @@ import type { TasksApiStore } from "../api";
 import {
   autoTrackInstructions,
   candidateProjects,
+  isTrackableThread,
+  projectTrackInstructions,
   shouldAutoTrack,
   titleExamples,
   TRACK_THREAD_TOOL,
@@ -23,10 +25,16 @@ export function registerAgentConfiguration(
   bb.agents.configure((context) => {
     const brief = briefInstructions(linkedProjects(store, context.thread.id));
     if (brief !== null) {
+      const projects = linkedProjects(store, context.thread.id);
+      const track = autoTrackEnabled() && isTrackableThread(store, context);
       return {
-        tools: [READ_BRIEF_TOOL, UPDATE_BRIEF_TOOL],
+        tools: track
+          ? [READ_BRIEF_TOOL, UPDATE_BRIEF_TOOL, TRACK_THREAD_TOOL]
+          : [READ_BRIEF_TOOL, UPDATE_BRIEF_TOOL],
         skills: [TOMATO_SKILL],
-        instructions: brief,
+        instructions: track
+          ? `${brief}\n\n${projectTrackInstructions(projects, titleExamples(store))}`
+          : brief,
       };
     }
     if (autoTrackEnabled() && shouldAutoTrack(store, context)) {

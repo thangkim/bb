@@ -162,7 +162,10 @@ the thread's bb project, or one with no bb link), files a 2-5 word task modeled
 on your recent task titles, and attaches the thread to it. Side chats, forks,
 and child threads are skipped, and so is work that fits no project. Turn it off
 with **Track new threads as tasks** in Settings → Plugins → Tomato, or
-`bb plugin config tomato set autoTrackThreads false`.
+`bb plugin config tomato set autoTrackThreads false`. A thread attached to a
+project but not to a task also gets a task, filed in that project from the first
+prompt. Titles are 2-5 words; longer ones (over 6 words or 40 characters) are
+rejected so the agent retries shorter.
 
 When a thread is open in a split pane next to Tomato, the list highlights
 the project it is attached to (directly, or through one of its tasks) with an

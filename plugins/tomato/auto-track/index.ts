@@ -12,7 +12,8 @@ import { isUntrackedThread } from "../shared/untracked";
 
 export const TRACK_THREAD_TOOL = "tomato_track_thread";
 
-const TITLE_MAX_CHARS = 60;
+const TITLE_MAX_CHARS = 40;
+const TITLE_MAX_WORDS = 6;
 const PROJECT_LIMIT = 20;
 const SUMMARY_MAX_CHARS = 90;
 const EXAMPLE_LIMIT = 8;
@@ -24,14 +25,40 @@ export function shouldAutoTrack(
   store: TasksApiStore,
   context: PluginAgentConfigurationContext,
 ): boolean {
+  if (!isTrackableThread(store, context)) return false;
+  return store.tasks.listProjectsByThreadId(context.thread.id).length === 0;
+}
+
+export function isTrackableThread(
+  store: TasksApiStore,
+  context: PluginAgentConfigurationContext,
+): boolean {
   if (context.origin.kind !== null) return false;
   if (context.thread.parentThreadId !== null) return false;
   if (context.thread.sourceThreadId !== null) return false;
   if (isUntrackedThread(context.thread.id, context.pluginMetadata)) return false;
-  if (store.tasks.listTasksByThreadId(context.thread.id).length > 0) {
-    return false;
-  }
-  return store.tasks.listProjectsByThreadId(context.thread.id).length === 0;
+  return store.tasks.listTasksByThreadId(context.thread.id).length === 0;
+}
+
+export function projectTrackInstructions(
+  projects: readonly Project[],
+  examples: readonly string[],
+): string {
+  const names = projects
+    .map(
+      (project) =>
+        `${project.prefix} ${JSON.stringify(oneLine(project.name, 60))}`,
+    )
+    .join(", ");
+  const style =
+    examples.length > 0
+      ? ` Match the user's own titles: ${examples.map((title) => JSON.stringify(title)).join(", ")}.`
+      : "";
+  return [
+    `This thread is attached to a Tomato project but has no task yet. Before you start on the user's first message, call ${TRACK_THREAD_TOOL} once with a task title based on that message.`,
+    `Use the project this thread is attached to: ${names}.`,
+    `The title names the work in 2-5 words (40 characters at most): sentence case, no project name, no trailing period.${style}`,
+  ].join("\n");
 }
 
 export function candidateProjects(
@@ -98,7 +125,7 @@ export function autoTrackInstructions(
       : "";
   return [
     `This thread is not tracked in Tomato yet. Before you start on the user's first message, call ${TRACK_THREAD_TOOL} once with the project this work belongs to and a task title.`,
-    `The title names the work in 2-5 words: sentence case, no project name, no trailing period.${style}`,
+    `The title names the work in 2-5 words (40 characters at most): sentence case, no project name, no trailing period.${style}`,
     `Pick the project from this list by what the work is about; if none clearly fits, do not call the tool:`,
     list,
   ].join("\n");
@@ -148,6 +175,11 @@ export function registerAutoTrack(bb: BbPluginApi, store: TasksApiStore): void {
       }
       const trimmed = title.trim().replace(/\.$/, "");
       if (!trimmed) return errorResult("title must not be blank");
+      if (trimmed.split(/\s+/).length > TITLE_MAX_WORDS) {
+        return errorResult(
+          `title is too long; use 2-5 words, for example "Fix empty space"`,
+        );
+      }
       const created = await tasks.createTask(
         tasksRpcContract.createTask.input.parse({
           projectId: project.id,

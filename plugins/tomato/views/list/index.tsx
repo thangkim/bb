@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import UnfoldLessIcon from "@hugeicons/core-free-icons/UnfoldLessIcon";
+import UnfoldMoreIcon from "@hugeicons/core-free-icons/UnfoldMoreIcon";
 import type { ProjectStatus, ProjectThread } from "../../shared/contract.js";
 import { useProjects } from "../../shell/data.js";
 import { useTasksNavigation } from "../../shell/routes.js";
 import {
   COLLAPSED_STATUSES_STORAGE_KEY,
+  EXPANDED_PROJECTS_STORAGE_KEY,
+  setStoredIds,
   usePersistedToggleSet,
 } from "../../shell/collapse-state.js";
 import { NewProjectDialog } from "../manage/new-project-dialog.js";
@@ -13,6 +18,7 @@ import { EmptyState } from "../../components/empty-state.js";
 import { Button } from "@/components/ui/button";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { Icon } from "@/components/ui/icon";
+import { ActionTooltip } from "../tasks/thread-actions.js";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sortItems } from "../../shared/sort.js";
 import type { TaskSort } from "../../shared/pagination.js";
@@ -109,6 +115,10 @@ export function ListView({ activeOnly = false }: ListViewProps) {
     COLLAPSED_STATUSES_STORAGE_KEY,
   );
 
+  const [expandedProjects] = usePersistedToggleSet(
+    EXPANDED_PROJECTS_STORAGE_KEY,
+  );
+
   const projectIds = useMemo(
     () => (projects.data ?? []).map((project) => project.id),
     [projects.data],
@@ -139,6 +149,28 @@ export function ListView({ activeOnly = false }: ListViewProps) {
   const projectThreads = useProjectThreadsByProject(visibleProjectIds);
   const busyThreadIds = useBusyThreadIds();
   const unarchivedThreadIds = useUnarchivedThreadIds();
+
+  const allExpanded =
+    visibleProjectIds.length > 0 &&
+    visibleProjectIds.every((id) => expandedProjects.has(id));
+  const toggleAll = () => {
+    if (allExpanded) {
+      const next = new Set(expandedProjects);
+      for (const id of visibleProjectIds) next.delete(id);
+      setStoredIds(EXPANDED_PROJECTS_STORAGE_KEY, next);
+      return;
+    }
+    setStoredIds(EXPANDED_PROJECTS_STORAGE_KEY, [
+      ...expandedProjects,
+      ...visibleProjectIds,
+    ]);
+    setStoredIds(
+      COLLAPSED_STATUSES_STORAGE_KEY,
+      [...collapsedStatuses].filter(
+        (status) => !groups.some((group) => group.status === status),
+      ),
+    );
+  };
 
   const scrollRef = useRef<HTMLDivElement>(null);
   useListScrollRestoration(
@@ -223,7 +255,6 @@ export function ListView({ activeOnly = false }: ListViewProps) {
         projects={visibleProjects}
         threadsByProject={projectThreads.data}
         busyThreadIds={busyThreadIds}
-        unarchivedThreadIds={unarchivedThreadIds}
       />
     );
   } else {
@@ -241,7 +272,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
             data-status-group-header={group.status}
             aria-expanded={!collapsed}
             onClick={() => toggleStatusCollapsed(group.status)}
-            className="sticky top-0 z-20 isolate flex w-full cursor-pointer items-center gap-2 px-3.5 pb-1.5 pt-6 text-left text-xs font-normal text-muted-foreground"
+            className="sticky top-0 z-20 isolate flex w-full cursor-pointer bg-sidebar items-center gap-2 px-3.5 pb-1.5 pt-6 text-left text-xs font-normal text-muted-foreground"
           >
             {STATUS_LABELS[group.status]}
           </button>
@@ -280,6 +311,31 @@ export function ListView({ activeOnly = false }: ListViewProps) {
         <GroupingToggle grouping={grouping} onChange={changeGrouping} />
       </InTopbarStart>
       <InTopbar>
+        {grouping === "projects" ? (
+          <ActionTooltip
+            label={
+              allExpanded ? "Collapse all projects" : "Expand all projects"
+            }
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-6 shrink-0 text-muted-foreground hover:text-foreground max-md:pointer-coarse:size-9"
+              aria-label={
+                allExpanded ? "Collapse all projects" : "Expand all projects"
+              }
+              disabled={visibleProjectIds.length === 0}
+              onClick={toggleAll}
+            >
+              <HugeiconsIcon
+                icon={allExpanded ? UnfoldLessIcon : UnfoldMoreIcon}
+                aria-hidden
+                className="size-4"
+              />
+            </Button>
+          </ActionTooltip>
+        ) : null}
         <ListFilterMenu
           filters={filters}
           onChange={setFilters}

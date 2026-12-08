@@ -1,9 +1,8 @@
 import { useMemo } from "react";
+import { experimental_useSidebarThreads } from "@get-bb/plugin-sdk/app";
 import type { Project, ProjectThread } from "../../shared/contract.js";
 import { EmptyState } from "../../components/empty-state.js";
 import { ThreadLink } from "../tasks/thread-link.js";
-import { byRecentActivity, useThreadActivity } from "../tasks/thread-order.js";
-import { withoutArchivedThreads } from "../tasks/project-threads.js";
 import type { ListGrouping } from "./grouping-preference.js";
 import { cn } from "@/lib/utils";
 
@@ -45,62 +44,59 @@ export function ThreadsList({
   projects,
   threadsByProject,
   busyThreadIds,
-  unarchivedThreadIds,
 }: {
   projects: readonly Project[];
   threadsByProject: ReadonlyMap<string, ProjectThread[]> | undefined;
   busyThreadIds: ReadonlySet<string>;
-  unarchivedThreadIds: ReadonlySet<string> | null;
 }) {
-  const activity = useThreadActivity();
+  const { threads } = experimental_useSidebarThreads();
   const rows = useMemo(() => {
-    const all = projects.flatMap((project) =>
-      withoutArchivedThreads(
-        threadsByProject?.get(project.id) ?? [],
-        unarchivedThreadIds,
-      ).map((thread) => ({ thread, project })),
-    );
-    const projectByThread = new Map(
-      all.map((row) => [row.thread.id, row.project]),
-    );
-    return byRecentActivity(
-      all.map((row) => row.thread),
-      activity,
-    ).flatMap((thread) => {
-      const project = projectByThread.get(thread.id);
-      return project === undefined ? [] : [{ thread, project }];
-    });
-  }, [projects, threadsByProject, unarchivedThreadIds, activity]);
+    const projectByThread = new Map<string, Project>();
+    for (const project of projects) {
+      for (const attached of threadsByProject?.get(project.id) ?? []) {
+        projectByThread.set(attached.threadId, project);
+      }
+    }
+    return threads
+      .filter((thread) => !thread.isHidden && !thread.isArchived)
+      .sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id))
+      .map((thread) => ({
+        thread,
+        project: projectByThread.get(thread.id) ?? null,
+      }));
+  }, [projects, threadsByProject, threads]);
 
   if (rows.length === 0) {
     return (
       <EmptyState
         icon="MessageSquare"
         title="No threads yet"
-        description="Start a thread on a project and it will show up here."
+        description="Start a thread and it will show up here."
       />
     );
   }
   return (
     <div data-threads-list className="flex flex-col gap-3 px-2.5 py-2">
       {rows.map(({ thread, project }) => {
-        const working = busyThreadIds.has(thread.threadId);
+        const working = busyThreadIds.has(thread.id);
         return (
           <div
             key={thread.id}
-            data-project-thread-id={thread.threadId}
+            data-project-thread-id={thread.id}
             className="flex min-w-0 flex-col"
           >
             <ThreadLink
-              threadId={thread.threadId}
-              title={thread.title}
+              threadId={thread.id}
+              title={thread.displayTitle}
               statusLabel={working ? "Working" : null}
               working={working}
               className="text-foreground"
             />
-            <span className="truncate pl-5.5 text-2xs text-subtle-foreground">
-              {project.name}
-            </span>
+            {project === null ? null : (
+              <span className="truncate pl-5.5 text-2xs text-subtle-foreground">
+                {project.name}
+              </span>
+            )}
           </div>
         );
       })}

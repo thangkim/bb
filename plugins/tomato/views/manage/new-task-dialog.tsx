@@ -43,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { CheckboxField, DEFAULT_COLOR } from "./shared.js";
+import { PriorityIcon } from "../list/icons.js";
 import { PRIORITY_LABELS } from "../list/lib.js";
 
 const CHIP_TRIGGER =
@@ -374,7 +375,10 @@ export function NewTaskDialog({
             <SelectContent>
               {PRIORITIES.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {PRIORITY_LABELS[value]}
+                  <span className="flex items-center gap-2">
+                    <PriorityIcon priority={value} />
+                    {PRIORITY_LABELS[value]}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>

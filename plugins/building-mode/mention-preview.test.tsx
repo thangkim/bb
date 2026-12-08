@@ -233,7 +233,7 @@ describe("AnnotationMentionPreviewOverlay", () => {
     );
   });
 
-  it("keeps editor focus when the popover is pressed and closes on typing", async () => {
+  it("stays open for selecting and copying, and closes on typing", async () => {
     renderOverlay(() => ({ context: FULL_CONTEXT }));
     const { label } = mountPill();
     editor.focus();
@@ -243,9 +243,12 @@ describe("AnnotationMentionPreviewOverlay", () => {
     const tooltip = screen.getByRole("tooltip");
 
     fireEvent.pointerDown(tooltip);
-    expect(fireEvent.mouseDown(tooltip)).toBe(false);
+    expect(fireEvent.mouseDown(tooltip)).toBe(true);
     expect(screen.queryByRole("tooltip")).not.toBeNull();
-    expect(document.activeElement).toBe(editor);
+
+    fireEvent.keyDown(editor, { key: "c", metaKey: true });
+    await advance(0);
+    expect(screen.queryByRole("tooltip")).not.toBeNull();
 
     fireEvent.keyDown(editor, { key: "a" });
     await advance(0);

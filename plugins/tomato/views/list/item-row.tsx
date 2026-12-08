@@ -28,31 +28,6 @@ export function ItemRowCheckbox({
   );
 }
 
-export function ItemRowDetailsButton({
-  label,
-  onOpen,
-  revealClass,
-}: {
-  label: string;
-  onOpen: () => void;
-  revealClass: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onOpen}
-      className={cn(
-        "relative z-10 ml-auto flex h-5 cursor-pointer items-center rounded-sm px-1.5 text-xs text-muted-foreground hover:bg-state-active hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        "opacity-0 transition-opacity focus-within:opacity-100 pointer-coarse:opacity-100",
-        revealClass,
-      )}
-    >
-      Details
-    </button>
-  );
-}
-
 export function ItemRowGrid({
   expandLabel,
   expanded,

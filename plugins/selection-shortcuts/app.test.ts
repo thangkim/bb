@@ -48,7 +48,7 @@ function openSelectionMenu(
   const wrapper = document.createElement("div");
   wrapper.setAttribute("data-radix-popper-content-wrapper", "");
   const content = document.createElement("div");
-  content.setAttribute("role", "dialog");
+  content.setAttribute("role", "group");
   content.setAttribute("data-state", "open");
   content.setAttribute("data-bb-portaled-overlay", "");
   for (const label of labels) {
