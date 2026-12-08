@@ -263,6 +263,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
                   busyThreadIds={busyThreadIds}
                   unarchivedThreadIds={unarchivedThreadIds}
                   onEdit={edits.edit}
+                  onComplete={() => edits.complete(project)}
                   onDelete={() => edits.remove(project)}
                   onOpen={() =>
                     navigation.go({ kind: "project", projectId: project.id })

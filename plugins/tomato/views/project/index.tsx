@@ -16,7 +16,8 @@ import { useTasksNavigation } from "../../shell/routes.js";
 import { TasksEditor } from "../../editor/tasks-editor.js";
 import { ProgressBar } from "../../components/progress-bar.js";
 import { EditableTitle } from "../detail/index.js";
-import { AttachmentsGrid, uploadAttachment } from "../detail/attachments.js";
+import { uploadAttachment } from "../detail/attachments.js";
+import { DetailAttachments, DetailLayout } from "../detail/layout.js";
 import {
   createDescriptionSaver,
   type DescriptionSaver,
@@ -29,7 +30,7 @@ import {
   ProjectStatusMenu,
   RAIL_ROW_CLASS,
 } from "../detail/rail.js";
-import { DetailToasts, useDetailToasts } from "../detail/toast.js";
+import { useDetailToasts } from "../detail/toast.js";
 import {
   useProjectSummaries,
   useProjectTasks,
@@ -190,8 +191,6 @@ function ProjectDetail({
     ["projects:changed"],
     [project.id],
   );
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const uploadForProject = async (file: File) => {
     const result = await uploadAttachment(file, { projectId: project.id });
     attachments.refresh();
@@ -251,104 +250,10 @@ function ProjectDetail({
   const working = (summary?.activeAgentCount ?? 0) > 0;
 
   return (
-    <div className="@container flex min-h-full flex-col bg-surface-recessed-solid p-3">
-      <div className="flex flex-1 items-stretch rounded-lg border border-border bg-card shadow-2xs">
-        <div className="mx-auto w-full min-w-0 max-w-[55rem] flex-1 px-7 pb-16 pt-8 @3xl:px-13 @3xl:pt-11">
-          <EditableTitle
-            id={project.id}
-            title={project.name}
-            label="Project name"
-            onSave={(name) => void updateProject({ name })}
-          />
-
-          <div className="mb-4 flex flex-wrap items-center gap-1.5">
-            <div className="flex flex-wrap items-center gap-1.5 @[45rem]:hidden">
-              <ProjectProperties
-                project={project}
-                triggerClassName={CHIP_CLASS}
-                onUpdate={(update) => void updateProject(update)}
-              />
-              <DispatchTargetMenu
-                project={project}
-                bbProjects={bbProjects.data ?? []}
-                onError={push}
-                triggerClassName={cn(CHIP_CLASS, "max-w-48")}
-              />
-            </div>
-            <span className="flex items-center gap-2 text-xs text-subtle-foreground">
-              <ProgressBar done={done} total={total} active={working} />
-            </span>
-          </div>
-
-          <TasksEditor
-            value={descriptionValue}
-            onChange={(markdown) => {
-              setDraft({ projectId: project.id, markdown });
-              saverRef.current?.onChange(project.id, markdown);
-            }}
-            variant="doc"
-            className="min-h-16"
-            placeholder="Describe the project… paste or drop images"
-            onUploadImage={uploadForProject}
-            mentionItems={mentionItems}
-            onOpenThread={(threadId) => navigate.toThread(threadId)}
-          />
-
-          <div className="mb-1 mt-3 flex items-center gap-1">
-            <button
-              type="button"
-              title="Attach file"
-              aria-label="Attach file"
-              className="flex size-6.5 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Icon name="Paperclip" className="size-4" />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(event) => {
-                void onPickFiles(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </div>
-
-          <AttachmentsGrid
-            attachments={attachments.data ?? []}
-            onRemove={async (attachment) => {
-              const result = await rpc.call("deleteAttachment", {
-                attachmentId: attachment.id,
-                removeDescriptionReferences: true,
-              });
-              if (!result.ok) throw new Error(result.error.message);
-              attachments.refresh();
-            }}
-            onError={(message) => push(message)}
-          />
-
-          <section className="mt-6">
-            <h2 className="mb-1 text-xs font-semibold text-muted-foreground">
-              Tasks
-            </h2>
-            <TaskChecklist
-              projectId={project.id}
-              projects={projects}
-              labels={labels.data}
-              onError={push}
-              alwaysShowCompleted
-            />
-          </section>
-
-          <ProjectThreads
-            projectId={project.id}
-            linked={project.linkedBbProjectId !== null}
-            onError={push}
-          />
-        </div>
-
+    <DetailLayout
+      toasts={toasts}
+      onDismissToast={dismiss}
+      rail={
         <aside className="hidden w-56 shrink-0 py-10 pl-2 pr-6 @[45rem]:block">
           <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">
             Properties
@@ -368,9 +273,81 @@ function ProjectDetail({
             triggerClassName={RAIL_ROW_CLASS}
           />
         </aside>
+      }
+    >
+      <EditableTitle
+        id={project.id}
+        title={project.name}
+        label="Project name"
+        onSave={(name) => void updateProject({ name })}
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 @[45rem]:hidden">
+          <ProjectProperties
+            project={project}
+            triggerClassName={CHIP_CLASS}
+            onUpdate={(update) => void updateProject(update)}
+          />
+          <DispatchTargetMenu
+            project={project}
+            bbProjects={bbProjects.data ?? []}
+            onError={push}
+            triggerClassName={cn(CHIP_CLASS, "max-w-48")}
+          />
+        </div>
+        <span className="flex items-center gap-2 text-xs text-subtle-foreground">
+          <ProgressBar done={done} total={total} active={working} />
+        </span>
       </div>
-      <DetailToasts toasts={toasts} onDismiss={dismiss} />
-    </div>
+
+      <TasksEditor
+        value={descriptionValue}
+        onChange={(markdown) => {
+          setDraft({ projectId: project.id, markdown });
+          saverRef.current?.onChange(project.id, markdown);
+        }}
+        variant="doc"
+        className="min-h-16"
+        placeholder="Describe the project… paste or drop images"
+        onUploadImage={uploadForProject}
+        mentionItems={mentionItems}
+        onOpenThread={(threadId) => navigate.toThread(threadId)}
+      />
+
+      <DetailAttachments
+        attachments={attachments.data ?? []}
+        onPickFiles={onPickFiles}
+        onRemove={async (attachment) => {
+          const result = await rpc.call("deleteAttachment", {
+            attachmentId: attachment.id,
+            removeDescriptionReferences: true,
+          });
+          if (!result.ok) throw new Error(result.error.message);
+          attachments.refresh();
+        }}
+        onError={(message) => push(message)}
+      />
+
+      <section className="mt-6">
+        <h2 className="mb-1 text-xs font-semibold text-muted-foreground">
+          Tasks
+        </h2>
+        <TaskChecklist
+          projectId={project.id}
+          projects={projects}
+          labels={labels.data}
+          onError={push}
+          alwaysShowCompleted
+        />
+      </section>
+
+      <ProjectThreads
+        projectId={project.id}
+        linked={project.linkedBbProjectId !== null}
+        onError={push}
+      />
+    </DetailLayout>
   );
 }
 
