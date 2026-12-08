@@ -585,6 +585,11 @@ export function handlers(
       return { bbProjectId };
     },
 
+    threadsComposeUntracked(input) {
+      composeClaimsFor(bb).claim(input.bbProjectId, { kind: "untracked" });
+      return { bbProjectId: input.bbProjectId };
+    },
+
     async threadSplitAttach(input) {
       const [source, thread] = await Promise.all([
         bb.sdk.threads.get({ threadId: input.sourceThreadId }),

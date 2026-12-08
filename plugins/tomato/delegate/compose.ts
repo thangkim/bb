@@ -9,6 +9,7 @@ import {
 } from "../api";
 import type { Project, TaskThreadLiveStatus } from "../db";
 import type { ThreadsChangedEvent } from "../shared/contract";
+import { isRecentlyUntracked, markUntrackedThread } from "../shared/untracked";
 import { truncateToWidth } from "../shared/text-measure";
 
 type ThreadResponse = PluginThreadEventPayloads["thread.created"]["thread"];
@@ -21,7 +22,8 @@ export const SPLIT_ATTACH_LATENCY_MS = 5_000;
 
 export type ComposeTarget =
   | { kind: "project"; projectId: string }
-  | { kind: "task"; taskId: string };
+  | { kind: "task"; taskId: string }
+  | { kind: "untracked" };
 
 interface ComposeClaim {
   target: ComposeTarget;
@@ -113,6 +115,10 @@ export function attachComposedThread(
   if (!isComposedThread(thread)) return false;
   const target = claims.take(thread.projectId);
   if (target === null) return false;
+  if (target.kind === "untracked") {
+    void markUntrackedThread(bb, thread.id);
+    return true;
+  }
   if (target.kind === "task") {
     const task = store.tasks.getTask(target.taskId);
     if (!task) return false;
@@ -175,6 +181,7 @@ export function attachSplitThread(
     thread.projectId !== source.projectId ||
     thread.createdAt < input.now - input.paneAgeMs - SPLIT_ATTACH_LATENCY_MS ||
     claims.has(thread.projectId) ||
+    isRecentlyUntracked(thread.id) ||
     store.tasks.listTaskThreadsByThreadId(thread.id).length > 0 ||
     store.tasks.listProjectsByThreadId(thread.id).length > 0
   ) {

@@ -19,7 +19,9 @@ select, or contenteditable element; the hints hide in that case too. A shortcut
 clicks the real menu button, so the action, menu dismissal, and selection
 clearing behave exactly as a click.
 
-The plugin has no settings, commands, or agent tools. Install it with
+The plugin also registers one command, **Open keyboard shortcuts settings**
+(Mod+/, rebindable in Settings → Keyboard), which opens bb's Settings →
+Keyboard page. It has no settings or agent tools. Install it with
 `bb plugin install ./plugins/selection-shortcuts` and toggle it with
 `bb plugin enable|disable selection-shortcuts`.
 

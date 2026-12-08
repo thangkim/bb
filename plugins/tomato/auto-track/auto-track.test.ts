@@ -115,6 +115,23 @@ describe("auto-track new threads", () => {
     expect(config.instructions).not.toContain("scroll position");
   });
 
+  it("skips threads marked untracked in plugin metadata", async () => {
+    const { harness } = setup();
+    const config = await harness.resolveAgentConfiguration(
+      makePluginAgentConfigurationContext({
+        pluginMetadata: { untracked: true },
+        thread: {
+          id: "thr_free",
+          title: null,
+          parentThreadId: null,
+          sourceThreadId: null,
+        },
+        project: { id: "proj_bb" },
+      }),
+    );
+    expect(config.tools).toEqual([]);
+  });
+
   it("skips tracked threads, side chats, child threads, and the disabled setting", async () => {
     const { harness, store, linked } = setup();
     store.tasks.upsertProjectThread({

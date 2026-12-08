@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createStore } from "../api";
 import { COMPOSE_CLAIM_TTL_MS, createComposeClaims } from "./compose";
 import { delegationRpcContract } from "./contract";
+import { isUntrackedThread } from "../shared/untracked";
 import { registerDelegation } from ".";
 
 function setup() {
@@ -321,5 +322,30 @@ describe("split threads", () => {
     expect(store.tasks.listTasksByThreadId("thr_claimed")).toEqual([
       expect.objectContaining({ id: other.id }),
     ]);
+  });
+});
+
+describe("untracked composer threads", () => {
+  it("marks the next composed thread untracked and skips split attach", async () => {
+    const { harness, store, project } = setup();
+    store.tasks.upsertProjectThread({
+      projectId: project.id,
+      threadId: "thr_source",
+      title: "Source",
+    });
+    await harness.callRpc("threadsComposeUntracked", {
+      bbProjectId: "proj_launch",
+    });
+
+    await harness.emitThreadEvent("thread.created", {
+      thread: makeThreadResponse({
+        id: "thr_free",
+        projectId: "proj_launch",
+      }),
+    });
+
+    expect(store.tasks.listProjectsByThreadId("thr_free")).toEqual([]);
+    expect(isUntrackedThread("thr_free", {})).toBe(true);
+    expect(isUntrackedThread("thr_other", {})).toBe(false);
   });
 });

@@ -12,6 +12,11 @@ import { TaskDirectiveCard, TaskEmbedPanel } from "./views/embed/index.js";
 import { ThreadLinksOverlay } from "./thread-links/dialog.js";
 import { openThreadLinks } from "./thread-links/store.js";
 import { SplitAttachController } from "./split-attach/controller.js";
+import {
+  isUntrackedSplitAvailable,
+  openUntrackedThreadOnRight,
+  UntrackedSplitController,
+} from "./untracked-split/controller.js";
 import { ThreadLinkedWork } from "./thread-header/linked-work.js";
 import { ComposeAnchor } from "./views/tasks/composer-beside.js";
 import { migrateLegacyStorageKeys } from "./shell/legacy-storage.js";
@@ -72,6 +77,18 @@ export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({
     id: "split-attach",
     component: SplitAttachController,
+  });
+  app.slots.experimental_appOverlay({
+    id: "untracked-split",
+    component: UntrackedSplitController,
+  });
+  app.commands.register({
+    id: "new-untracked-thread-right",
+    title: "Tomato: new thread on the right, no task",
+    defaultShortcut: { key: "s", alt: true },
+    isAvailable: (context) =>
+      isUntrackedSplitAvailable() && context.projectId !== null,
+    run: openUntrackedThreadOnRight,
   });
   app.slots.experimental_appOverlay({
     id: "compose-anchor",

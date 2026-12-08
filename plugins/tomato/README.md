@@ -247,6 +247,13 @@ applies to a thread created in that pane, in the same bb project, while the
 source pane stays open; an existing thread opened in a split, and threads
 already claimed by a Tomato **New thread**, are left alone.
 
+**Tomato: new thread on the right, no task** (Alt+S, rebindable in
+Settings → Keyboard) opens bb's New thread composer in a pane to the right, in
+the current bb project, and keeps the thread out of Tomato. The thread is not
+attached to the source thread's tasks or projects and is not auto-tracked. An
+`@`-mentioned task or project in its first prompt still attaches it. Bind it
+from the CLI with `bb settings keyboard set plugin:tomato/new-untracked-thread-right mod+alt+n`.
+
 If work begins outside the Delegate action, the agent can associate its current
 thread with `bb tomato attach KEY`. The inverse is `bb tomato detach KEY
 [--thread <id>]`, and each thread card on the task page has a detach control;

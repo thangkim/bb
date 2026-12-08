@@ -8,6 +8,7 @@ import { readBrief } from "../brief/brief";
 import { handlers as delegationHandlers } from "../delegate";
 import { delegationRpcContract } from "../delegate/contract";
 import { tasksRpcContract, type Project } from "../shared/contract";
+import { isUntrackedThread } from "../shared/untracked";
 
 export const TRACK_THREAD_TOOL = "tomato_track_thread";
 
@@ -26,6 +27,7 @@ export function shouldAutoTrack(
   if (context.origin.kind !== null) return false;
   if (context.thread.parentThreadId !== null) return false;
   if (context.thread.sourceThreadId !== null) return false;
+  if (isUntrackedThread(context.thread.id, context.pluginMetadata)) return false;
   if (store.tasks.listTasksByThreadId(context.thread.id).length > 0) {
     return false;
   }

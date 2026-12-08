@@ -45,6 +45,10 @@ export const delegationRpcContract = defineRpcContract({
     input: z.object({ taskId: idSchema }).strict(),
     output: z.object({ bbProjectId: z.string().startsWith("proj_") }).strict(),
   },
+  threadsComposeUntracked: {
+    input: z.object({ bbProjectId: z.string().startsWith("proj_") }).strict(),
+    output: z.object({ bbProjectId: z.string().startsWith("proj_") }).strict(),
+  },
   threadSplitAttach: {
     input: z
       .object({
