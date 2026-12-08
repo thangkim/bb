@@ -81,6 +81,10 @@ export type FindShortcutTarget =
   | { kind: "find-bar" }
   | { kind: "thread"; threadWindow: HTMLElement };
 
+export function isNativeFindOwner(element: Element | null): boolean {
+  return element?.closest(NATIVE_FIND_OWNER_SELECTOR) != null;
+}
+
 export function resolveFindShortcutTarget(
   event: KeyboardEvent,
   doc: Document,

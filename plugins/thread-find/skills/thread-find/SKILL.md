@@ -16,4 +16,4 @@ Press Command+F on macOS or Control+F elsewhere while a thread is on screen. The
 
 Command/Control+F is left alone in the in-app browser, in terminals, while a dialog is open, and when no thread is on screen, so the browser and desktop window find keep working there.
 
-The palette command `Find in thread` (`plugin:thread-find/find`) opens the same bar for the focused thread and has no default shortcut; assign one in Settings → Keyboard. The plugin has no settings, RPC methods, or CLI commands.
+The palette command `Find in thread` (`plugin:thread-find/find`) opens the same bar for the focused thread and has the default shortcut Command/Control+F; rebind it in Settings → Keyboard. On desktop that default collides with bb's own window find, so bb leaves the command unbound there until you assign another key; the plugin's own Command/Control+F handler keeps working meanwhile. The plugin has no settings, RPC methods, or CLI commands.

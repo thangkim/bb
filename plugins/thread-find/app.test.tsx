@@ -373,6 +373,29 @@ describe("find command", () => {
     ).toBe(false);
   });
 
+  it("registers Mod+F as its default shortcut", () => {
+    expect(findInThreadCommand.defaultShortcut).toEqual({
+      key: "f",
+      mod: true,
+    });
+  });
+
+  it("is not offered while the in-app browser or a terminal has focus", () => {
+    const owner = document.createElement("div");
+    owner.setAttribute("data-app-terminal", "");
+    const input = document.createElement("textarea");
+    owner.append(input);
+    document.body.append(owner);
+    input.focus();
+    try {
+      expect(
+        findInThreadCommand.isAvailable({ ...context, threadId: "thread-1" }),
+      ).toBe(false);
+    } finally {
+      owner.remove();
+    }
+  });
+
   it("opens find for the thread that regained focus after the palette", async () => {
     const { composer } = mountThread();
     await renderOverlay();
