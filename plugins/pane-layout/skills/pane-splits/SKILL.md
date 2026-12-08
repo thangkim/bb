@@ -7,8 +7,8 @@ Pane Splits adds two commands to the quick palette (Mod+Shift+P) and to Settings
 
 | Command id                         | Title                          | Default shortcut |
 | ---------------------------------- | ------------------------------ | ---------------- |
-| `plugin:pane-splits/split-right`   | Panes: new thread on the right | Alt+D            |
-| `plugin:pane-splits/reopen-closed` | Panes: reopen closed thread    | Mod+Alt+T        |
+| `plugin:pane-layout/split-right`   | Panes: new thread on the right | Alt+D            |
+| `plugin:pane-layout/reopen-closed` | Panes: reopen closed thread    | Mod+Alt+T        |
 
 `split-right` opens bb's New thread composer in a new pane to the right of the focused pane, exactly as Cmd/Ctrl-clicking New thread in bb's sidebar does, and works with the sidebar collapsed. bb has one composer pane: when it is already open, the command focuses that pane instead of opening another. At the 8-pane maximum, bb puts the composer in place of the focused pane. The composer then switches to the focused thread's project, as Mod+Shift+O does, and focuses its prompt. On compact screens and pages that cannot be split, it opens the New thread screen in place. bb's own New thread buttons and Mod+Shift+O (`thread.new`) are not changed by the plugin.
 
@@ -19,6 +19,6 @@ A thread created in a pane split off a thread inherits that thread's side panel 
 Bind or rebind a command in Settings → Keyboard, or with the CLI:
 
 ```sh
-bb settings keyboard set plugin:pane-splits/split-right mod+alt+n
-bb settings keyboard reset plugin:pane-splits/reopen-closed
+bb settings keyboard set plugin:pane-layout/split-right mod+alt+n
+bb settings keyboard reset plugin:pane-layout/reopen-closed
 ```

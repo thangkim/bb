@@ -1,11 +1,11 @@
 import type { PluginSidebarSplitLayout } from "@get-bb/plugin-sdk/app";
+import { PANE_SELECTOR } from "../host-dom";
 
 type Pane = PluginSidebarSplitLayout["panes"][number];
 
 export type CollapsedPanes = ReadonlySet<string>;
 
 export const COLLAPSED_PANE_SIZE_PX = 36;
-export const PANE_SELECTOR = "[data-split-pane-id]";
 export const STRIP_ATTRIBUTE = "data-pane-collapse-strip";
 export const ROOT_ATTRIBUTE = "data-pane-collapse-root";
 export const RAIL_ATTRIBUTE = "data-pane-collapse-rail";

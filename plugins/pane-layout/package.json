@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-pane-splits",
+  "name": "bb-plugin-pane-layout",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Keyboard commands that open bb's new-thread composer to the right of the focused pane or reopen the last closed thread pane.",
+  "description": "Split pane layout tools: minimize panes to chips or strips, open a new thread beside the focused pane or reopen a closed one, and move Full Screen, Move and Close actions into the thread menu.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.5.27"
   },
   "bb": {
-    "name": "Pane Splits",
-    "description": "Open bb's new-thread composer to the right of the focused pane with Alt+D (a thread started there inherits the source thread's side panel tabs), or reopen a closed thread with Mod+Alt+T.",
+    "name": "Pane layout",
+    "description": "Minimize split panes from the \"...\" menu or Shift+Option+Z, open a new thread beside the focused pane with Alt+D, reopen closed threads with Mod+Alt+T, and find Full Screen, Move pane and Close pane in the thread's \"...\" menu.",
     "branding": {
       "icon": "Columns2"
     },
@@ -25,6 +25,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
   },
+  "dependencies": {
+    "@bb/shared-ui": "workspace:*",
+    "sonner": "^1.7.4"
+  },
   "devDependencies": {
     "@bb/plugin-build": "workspace:*",
     "@get-bb/plugin-sdk": "workspace:*",
@@ -36,7 +40,6 @@
     "jsdom": "^29.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "sonner": "^1.7.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^4.1.1"
   }

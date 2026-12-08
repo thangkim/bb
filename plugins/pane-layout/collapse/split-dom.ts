@@ -1,8 +1,8 @@
 import type { PluginSidebarSplitLayout } from "@get-bb/plugin-sdk/app";
+import { PANE_SELECTOR } from "../host-dom";
 import {
   GRID_DIVIDER_ATTRIBUTE,
   GRID_ROOT_SELECTOR,
-  PANE_SELECTOR,
   RAIL_ATTRIBUTE,
   ROOT_ATTRIBUTE,
   type CollapsedPanes,

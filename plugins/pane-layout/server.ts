@@ -1,7 +1,7 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { DEFAULT_DISPLAY_OPTION, DISPLAY_MODE_OPTIONS } from "./display-mode";
+import { DEFAULT_DISPLAY_OPTION, DISPLAY_MODE_OPTIONS } from "./collapse/display-mode";
 
-export default function paneCollapse(bb: BbPluginApi) {
+export default function paneLayout(bb: BbPluginApi) {
   bb.settings.define({
     display: {
       type: "select",

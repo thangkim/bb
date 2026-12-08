@@ -132,7 +132,7 @@ function mountOverlay(
       settings,
       sidebarSplitLayout: splitLayout(focused),
       sidebarThreads: { threads: [threadA] },
-      pluginId: "pane-collapse",
+      pluginId: "pane-layout",
     },
   );
 }
@@ -283,7 +283,7 @@ describe("minimized threads on the left rail", () => {
         settings: railSettings,
         sidebarSplitLayout: splitLayout("pc"),
         sidebarThreads: { threads: [threadA, threadB] },
-        pluginId: "pane-collapse",
+        pluginId: "pane-layout",
       },
     );
     act(() => collapsedPanes.set(new Set(["pa", "pb"])));
@@ -338,7 +338,7 @@ describe("minimized threads on the left rail", () => {
           ],
         },
         sidebarThreads: { threads: [threadA, threadB] },
-        pluginId: "pane-collapse",
+        pluginId: "pane-layout",
       },
     );
     act(() => collapsedPanes.set(new Set(["pa", "pb"])));
@@ -461,7 +461,7 @@ describe("minimized threads in the top bar", () => {
         settings: barSettings,
         sidebarSplitLayout: splitLayout("pc"),
         sidebarThreads: { threads: [threadA] },
-        pluginId: "pane-collapse",
+        pluginId: "pane-layout",
       },
     );
     act(() => collapsedPanes.set(new Set(["pa"])));
@@ -497,7 +497,7 @@ describe("minimized threads in the top bar", () => {
             } as PluginSidebarThread,
           ],
         },
-        pluginId: "pane-collapse",
+        pluginId: "pane-layout",
       },
     );
     act(() => collapsedPanes.set(new Set(["pa", "pb"])));
@@ -662,7 +662,7 @@ describe("minimized thread chip", () => {
       {
         sidebarSplitLayout: splitLayout("pb"),
         sidebarThreads: { threads },
-        pluginId: "pane-collapse",
+        pluginId: "pane-layout",
       },
     );
     act(() => collapsedPanes.set(new Set(["pa", "pc"])));
@@ -688,7 +688,7 @@ describe("minimized thread chip", () => {
       {
         sidebarSplitLayout: splitLayout("pb"),
         sidebarThreads: { threads },
-        pluginId: "pane-collapse",
+        pluginId: "pane-layout",
       },
     );
     act(() => collapsedPanes.set(new Set(["pa", "pc"])));

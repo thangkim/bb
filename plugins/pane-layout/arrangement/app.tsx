@@ -7,6 +7,7 @@ import {
   type PluginThreadAction,
   type PluginThreadActionRegistration,
 } from "@get-bb/plugin-sdk/app";
+import { subscribeBodyMutations } from "../body-mutations";
 import {
   CLOSE_BUTTON_SELECTOR,
   CLOSE_PANE_TITLE,
@@ -63,16 +64,15 @@ export function PaneArrangementMenuHost() {
       if (result.found) menuButton = result.button;
     };
     decorate(document.body);
-    const observer = new MutationObserver((records) => {
+    const unsubscribe = subscribeBodyMutations((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (node instanceof Element) decorate(node);
         }
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
-      observer.disconnect();
+      unsubscribe();
       style.remove();
       menuButton = null;
     };

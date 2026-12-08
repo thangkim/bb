@@ -1,4 +1,9 @@
 import type { PluginSidebarSplitLayout } from "@get-bb/plugin-sdk/app";
+import {
+  CLOSE_PANE_BUTTON_SELECTOR,
+  PANE_ACTIONS_SELECTOR,
+  PANE_SELECTOR,
+} from "../host-dom";
 
 export type PaneSide = "left" | "right" | "top" | "bottom";
 export type MenuItemKind = "full-screen" | "close" | PaneSide;
@@ -18,12 +23,10 @@ export const MOVE_ACTIONS: ReadonlyArray<{
 ];
 
 export const ARRANGEMENT_BUTTON_SELECTOR =
-  "[data-thread-header-pane-actions] > button[aria-pressed]";
-export const CLOSE_BUTTON_SELECTOR =
-  '[data-thread-header-pane-actions] > button[aria-label="Close pane"]';
+  `${PANE_ACTIONS_SELECTOR} > button[aria-pressed]`;
+export const CLOSE_BUTTON_SELECTOR = `${PANE_ACTIONS_SELECTOR} > ${CLOSE_PANE_BUTTON_SELECTOR}`;
 export const ARRANGEMENT_MENU_SELECTOR =
   '[role="menu"][aria-label="Pane arrangement"]';
-const PANE_SELECTOR = "[data-split-pane-id]";
 const MENU_ITEM_SELECTOR = '[role="menuitem"]';
 export const DECORATED_ATTRIBUTE = "data-pane-arrangement-menu";
 const SHORTCUT_ATTRIBUTE = "data-pane-arrangement-shortcut";

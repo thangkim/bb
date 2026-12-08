@@ -11,5 +11,5 @@
     "types": ["node"],
     "jsx": "react-jsx"
   },
-  "include": ["*.ts", "*.tsx"]
+  "include": ["*.ts", "*.tsx", "collapse/*.ts", "collapse/*.tsx", "splits/*.ts", "splits/*.tsx", "arrangement/*.ts", "arrangement/*.tsx"]
 }

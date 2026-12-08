@@ -24,7 +24,7 @@ function captureItemContext(): ItemContext {
     context = { sdk: useSdk(), navigate: useBbNavigate() };
     return null;
   }
-  renderSlot({ component: Probe }, {}, { pluginId: "pane-arrangement-menu" });
+  renderSlot({ component: Probe }, {}, { pluginId: "pane-layout" });
   if (context === null) throw new Error("probe did not render");
   return context;
 }
@@ -69,7 +69,7 @@ function mountHost(splitLayout?: PluginSidebarSplitLayout) {
     app.appOverlays[0]!,
     {},
     {
-      pluginId: "pane-arrangement-menu",
+      pluginId: "pane-layout",
       ...(splitLayout === undefined ? {} : { sidebarSplitLayout: splitLayout }),
     },
   );

@@ -26,4 +26,4 @@ bb has no plugin API for maximizing or moving a pane, so the plugin works throug
 - Move items open the button's hidden "Pane arrangement" menu with an ArrowDown key event, then click its "Move left/right/top/bottom" entry. The stylesheet keeps that menu invisible. Embedded browser tabs may dim for a moment while it is open.
 - The plugin finds the "…" menu's trigger through the menu's `aria-labelledby`, then looks for the hidden button in the same `<header>`. It relabels the Full Screen item and adds the shortcut hint from the button's `aria-label`.
 
-If bb changes this markup, the button comes back or the items stop working or stay hidden. Disable the plugin to get bb's button back: `bb plugin disable pane-arrangement-menu`.
+If bb changes this markup, the button comes back or the items stop working or stay hidden. Disable the plugin to get bb's button back: `bb plugin disable pane-layout`.

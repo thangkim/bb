@@ -21,8 +21,9 @@ import {
   type PluginThreadAction,
 } from "@get-bb/plugin-sdk/app";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { subscribeBodyMutations } from "../body-mutations";
+import { PANE_SELECTOR, TITLE_BAR_SELECTOR } from "../host-dom";
 import {
-  PANE_SELECTOR,
   BAR_ATTRIBUTE,
   BAR_HOST_ATTRIBUTE,
   RAIL_ATTRIBUTE,
@@ -134,7 +135,6 @@ export function minimizePaneAction({
   };
 }
 
-export const TITLE_BAR_SELECTOR = '[data-testid="app-window-title-bar"]';
 export const TRAY_ATTRIBUTE = "data-pane-collapse-tray";
 
 function useTitleBar(active: boolean): HTMLElement | null {
@@ -145,13 +145,14 @@ function useTitleBar(active: boolean): HTMLElement | null {
       return;
     }
     const update = () => {
-      const next = document.querySelector<HTMLElement>(TITLE_BAR_SELECTOR);
-      setTitleBar((current) => (current === next ? current : next));
+      setTitleBar((current) => {
+        if (current?.isConnected) return current;
+        const next = document.querySelector<HTMLElement>(TITLE_BAR_SELECTOR);
+        return current === next ? current : next;
+      });
     };
     update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return subscribeBodyMutations(update);
   }, [active]);
   return titleBar;
 }
@@ -185,14 +186,13 @@ function useDomRetry(active: boolean, placed: boolean): number {
   useEffect(() => {
     if (!active || placed) return;
     let frame = 0;
-    const observer = new MutationObserver(() => {
+    const unsubscribe = subscribeBodyMutations(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => setTick((value) => value + 1));
     });
-    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      unsubscribe();
     };
   }, [active, placed, tick]);
   return tick;

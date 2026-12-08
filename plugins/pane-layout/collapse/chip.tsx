@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@bb/shared-ui/popover";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { CLOSE_PANE_BUTTON_SELECTOR } from "../host-dom";
 import {
   usePaneLinkedWork,
   type LinkedWorkPriority,
@@ -26,10 +27,8 @@ const PRIORITY_TEXT_CLASS: Record<LinkedWorkPriority, string> = {
 export const HOVER_OPEN_DELAY_MS = 300;
 export const HOVER_CLOSE_DELAY_MS = 250;
 
-export const CLOSE_PANE_SELECTOR = 'button[aria-label="Close pane"]';
-
 export function paneCloseButton(pane: HTMLElement): HTMLButtonElement | null {
-  return pane.querySelector<HTMLButtonElement>(CLOSE_PANE_SELECTOR);
+  return pane.querySelector<HTMLButtonElement>(CLOSE_PANE_BUTTON_SELECTOR);
 }
 
 export function paneLabel(title: string, work: PaneLinkedWork | null): string {
