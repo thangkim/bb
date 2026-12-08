@@ -9,7 +9,19 @@ import {
   PopoverTrigger,
 } from "@bb/shared-ui/popover";
 import { cn } from "@bb/shared-ui/lib/utils";
-import { usePaneLinkedWork, type PaneLinkedWork } from "./linked-work";
+import {
+  usePaneLinkedWork,
+  type LinkedWorkPriority,
+  type PaneLinkedWork,
+} from "./linked-work";
+
+const PRIORITY_TEXT_CLASS: Record<LinkedWorkPriority, string> = {
+  urgent: "text-destructive",
+  high: "text-warning",
+  medium: "text-attention",
+  low: "text-muted-foreground",
+  none: "text-muted-foreground",
+};
 
 export const HOVER_OPEN_DELAY_MS = 300;
 export const HOVER_CLOSE_DELAY_MS = 250;
@@ -72,17 +84,8 @@ export function LinkedWorkLabel({
       aria-hidden
       className={cn("flex min-w-0 items-center gap-1.5", className)}
     >
-      {work.kind === "project" && work.color !== null ? (
-        <span
-          className="size-2 shrink-0 rounded-full"
-          style={{ backgroundColor: work.color }}
-        />
-      ) : null}
       <span
-        className={cn(
-          "min-w-0 truncate",
-          work.kind === "task" && "text-timeline-accent",
-        )}
+        className={cn("min-w-0 truncate", PRIORITY_TEXT_CLASS[work.priority])}
       >
         {work.label}
       </span>
@@ -108,16 +111,10 @@ export function StripLinkedWork({
         vertical && "mt-2 flex-col",
       )}
     >
-      {work.kind === "project" && work.color !== null ? (
-        <span
-          className="size-2 shrink-0 rounded-full"
-          style={{ backgroundColor: work.color }}
-        />
-      ) : null}
       <span
         className={cn(
           "min-h-0 min-w-0 truncate",
-          work.kind === "task" && "text-timeline-accent",
+          PRIORITY_TEXT_CLASS[work.priority],
           vertical && UPRIGHT_VERTICAL_TEXT_CLASS,
         )}
       >

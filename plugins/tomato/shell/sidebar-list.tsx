@@ -33,7 +33,7 @@ const LIST_ROOT_ATTRIBUTE = "data-tomato-sidebar-list";
 
 const SIDEBAR_CHROME_CSS = [
   '[data-testid="sidebar-header-slot"], [data-sidebar-header-slot] { display: none !important; }',
-  `[data-testid="app-sidebar-body"] > div:has(> [${LIST_ROOT_ATTRIBUTE}]) { overflow: hidden !important; scrollbar-gutter: auto !important; }`,
+  `[data-testid="app-sidebar-body"] > div:has([${LIST_ROOT_ATTRIBUTE}]) { overflow: hidden !important; scrollbar-gutter: auto !important; }`,
 ].join("\n");
 
 function useHiddenSidebarHeaderSlot(): void {

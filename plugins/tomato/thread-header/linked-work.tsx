@@ -67,7 +67,7 @@ function LinkedWorkBadge({
       title={`${fullTitle} — click to change, drag to split or onto a task or project to move`}
       data-linked-work-kind={work.kind}
       data-linked-work-label={label}
-      data-linked-work-color={displayProject?.color}
+      data-linked-work-priority={displayProject?.priority}
       onClick={() => openThreadLinks({ threadId, projectId })}
       onPointerDown={(event) =>
         beginPointerThreadDrag(

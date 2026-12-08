@@ -1,0 +1,46 @@
+{
+  "name": "bb-plugin-model-router",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Route each task to a cheap, standard, deep or orchestrator model across Claude Code and Codex.",
+  "engines": {
+    "bb": ">=0.0",
+    "bbPluginSdk": ">=0.4.102"
+  },
+  "bb": {
+    "name": "Model router",
+    "description": "Send simple edits to cheap models and big projects to a smart orchestrator. Classifies the draft by deterministic rules, picks a model from your tier table, and lets orchestrator threads spawn routed children.",
+    "branding": {
+      "icon": "GitBranch"
+    },
+    "server": "./src/server.ts",
+    "app": "./src/app.tsx"
+  },
+  "keywords": [
+    "bb-plugin"
+  ],
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
+    "prepare:bundled": "bb-plugin-build prepare-bundled"
+  },
+  "dependencies": {
+    "@bb/shared-ui": "workspace:*",
+    "sonner": "^1.7.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@bb/plugin-build": "workspace:*",
+    "@get-bb/plugin-sdk": "workspace:*",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "jsdom": "^29.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.1"
+  }
+}

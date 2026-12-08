@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Editor, isNodeSelection, type ChainedCommands } from "@tiptap/core";
 import { BubbleMenuPlugin } from "@tiptap/extension-bubble-menu";
 import type { IconSvgElement } from "@hugeicons/react";
@@ -70,7 +71,7 @@ const EDITOR_CSS = `
 .bb-tasks-editor .tiptap pre code { background: none; padding: 0; font-size: inherit; }
 .bb-tasks-editor .tiptap blockquote { border-left: 2px solid var(--border); padding-left: 0.85em; margin: 0.75em 0 0; color: var(--muted-foreground); }
 .bb-tasks-editor .tiptap hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0 0; }
-.bb-tasks-editor .tiptap img { display: block; max-width: 100%; max-height: 24rem; margin: 0.9em 0 0; border-radius: var(--radius); border: 1px solid var(--border); }
+.bb-tasks-editor .tiptap img { cursor: zoom-in; display: block; max-width: 100%; max-height: 24rem; margin: 0.9em 0 0; border-radius: var(--radius); border: 1px solid var(--border); }
 .bb-tasks-editor .tiptap .tableWrapper { margin: 0.9em 0 0; overflow-x: auto; }
 .bb-tasks-editor .tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .bb-tasks-editor .tiptap th,
@@ -255,6 +256,10 @@ export function TasksEditor({
     : undefined;
 
   const [, setRevision] = useState(0);
+  const [zoomedImage, setZoomedImage] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
   const [mention, setMentionState] = useState<MentionPopoverState | null>(null);
   const mentionRef = useRef<MentionPopoverState | null>(null);
   const setMention = (next: MentionPopoverState | null) => {
@@ -441,6 +446,14 @@ export function TasksEditor({
     const root = rootRef.current;
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
+      if (event.target instanceof HTMLImageElement && event.button === 0) {
+        event.preventDefault();
+        setZoomedImage({
+          src: event.target.currentSrc || event.target.src,
+          alt: event.target.alt,
+        });
+        return;
+      }
       const pill = event.target.closest("[data-thread-mention]");
       const threadId = pill?.getAttribute("data-thread-mention");
       if (threadId && openThreadRef.current) {
@@ -518,6 +531,17 @@ export function TasksEditor({
       <span className="min-w-0 flex-1 truncate">{item.title}</span>
     </button>
   );
+
+  useEffect(() => {
+    if (!zoomedImage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setZoomedImage(null);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [zoomedImage]);
 
   const focusOnEmptyMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     if (readOnly) return;
@@ -597,6 +621,24 @@ export function TasksEditor({
           {threadItems.map(mentionRow)}
         </div>
       ) : null}
+      {zoomedImage
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={zoomedImage.alt || "Image preview"}
+              className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center bg-black/80 p-6"
+              onClick={() => setZoomedImage(null)}
+            >
+              <img
+                src={zoomedImage.src}
+                alt={zoomedImage.alt}
+                className="max-h-full max-w-full rounded-md object-contain shadow-2xl"
+              />
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

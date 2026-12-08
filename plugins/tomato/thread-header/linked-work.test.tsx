@@ -85,7 +85,7 @@ describe("thread header linked work", () => {
     expect(button.dataset).toMatchObject({
       linkedWorkKind: "task",
       linkedWorkLabel: "Launch",
-      linkedWorkColor: project.color,
+      linkedWorkPriority: project.priority,
     });
     expect(button.querySelector("span.truncate")?.className).toContain(
       priorityTextClassName(project.priority),
@@ -110,7 +110,7 @@ describe("thread header linked work", () => {
     expect(button.dataset).toMatchObject({
       linkedWorkKind: "project",
       linkedWorkLabel: "Research",
-      linkedWorkColor: otherProject.color,
+      linkedWorkPriority: otherProject.priority,
     });
 
     fireEvent.click(button);

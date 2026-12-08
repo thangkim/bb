@@ -195,14 +195,14 @@ describe("collapsed pane strips", () => {
 
     badge.dataset.linkedWorkKind = "project";
     badge.dataset.linkedWorkLabel = "Launch";
-    badge.dataset.linkedWorkColor = "#ff0000";
+    badge.dataset.linkedWorkPriority = "urgent";
     await screen.findByRole("button", {
       name: "Restore Alpha thread — Project Launch",
     });
-    expect(
-      strip.querySelector<HTMLElement>(".rounded-full:not(.bg-attention)")
-        ?.style.backgroundColor,
-    ).toBe("rgb(255, 0, 0)");
+    expect(strip.querySelector(".rounded-full:not(.bg-attention)")).toBeNull();
+    expect(strip.querySelector(".text-destructive")?.textContent).toBe(
+      "Launch",
+    );
 
     badge.remove();
     await screen.findByRole("button", { name: "Restore Alpha thread" });

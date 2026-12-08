@@ -2,10 +2,21 @@ import { useEffect, useState } from "react";
 
 export const LINKED_WORK_SELECTOR = "[data-linked-work-kind]";
 
+export type LinkedWorkPriority = "urgent" | "high" | "medium" | "low" | "none";
+
 export interface PaneLinkedWork {
   kind: "task" | "project";
   label: string;
-  color: string | null;
+  priority: LinkedWorkPriority;
+}
+
+function parsePriority(value: string | undefined): LinkedWorkPriority {
+  return value === "urgent" ||
+    value === "high" ||
+    value === "medium" ||
+    value === "low"
+    ? value
+    : "none";
 }
 
 export function readLinkedWork(pane: ParentNode): PaneLinkedWork | null {
@@ -14,7 +25,11 @@ export function readLinkedWork(pane: ParentNode): PaneLinkedWork | null {
   const { linkedWorkKind: kind, linkedWorkLabel: label } = element.dataset;
   if (kind !== "task" && kind !== "project") return null;
   if (label === undefined || label === "") return null;
-  return { kind, label, color: element.dataset.linkedWorkColor ?? null };
+  return {
+    kind,
+    label,
+    priority: parsePriority(element.dataset.linkedWorkPriority),
+  };
 }
 
 function sameLinkedWork(
@@ -24,7 +39,7 @@ function sameLinkedWork(
   return (
     left?.kind === right?.kind &&
     left?.label === right?.label &&
-    left?.color === right?.color
+    left?.priority === right?.priority
   );
 }
 
@@ -44,7 +59,7 @@ export function usePaneLinkedWork(pane: HTMLElement): PaneLinkedWork | null {
       attributeFilter: [
         "data-linked-work-kind",
         "data-linked-work-label",
-        "data-linked-work-color",
+        "data-linked-work-priority",
       ],
     });
     return () => observer.disconnect();

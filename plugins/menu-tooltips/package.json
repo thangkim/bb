@@ -1,0 +1,34 @@
+{
+  "name": "bb-plugin-menu-tooltips",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Show the full description in a tooltip when you hover a row in the prompt box / and @ menus.",
+  "engines": {
+    "bb": ">=0.0",
+    "bbPluginSdk": ">=0.6.0"
+  },
+  "bb": {
+    "name": "Menu tooltips",
+    "description": "Show the full description in a tooltip when you hover a row in the prompt box / and @ menus.",
+    "branding": {
+      "icon": "MessageSquare"
+    },
+    "server": "./server.ts",
+    "app": "./app.ts"
+  },
+  "keywords": [
+    "bb-plugin"
+  ],
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "workspace:*",
+    "@types/node": "^22.0.0",
+    "jsdom": "^29.0.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.0.0"
+  }
+}
