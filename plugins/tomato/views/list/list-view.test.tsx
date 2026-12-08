@@ -944,7 +944,7 @@ describe("projects list", () => {
     expect(row.querySelector('[data-task-thread-id="thr_W2"]')).toBeNull();
   });
 
-  it("hides project threads until the row is expanded and keeps icon-only thread actions beside the due date", async () => {
+  it("hides project threads until the row is expanded and shows icon-only thread actions beside the due date", async () => {
     const slot = renderList({
       threadsByProject: { [LAUNCH.id]: [projectThread(LAUNCH.id, "P1")] },
     });
@@ -970,12 +970,6 @@ describe("projects list", () => {
         name: "Project worker P1",
       }),
     ).toBeTruthy();
-    fireEvent.click(within(row).getByRole("button", { name: "Hide tasks" }));
-    await waitFor(() =>
-      expect(
-        row.querySelector(`[data-project-threads="${LAUNCH.id}"]`),
-      ).toBeNull(),
-    );
     const actions = row.querySelector(
       `[data-project-thread-actions="${LAUNCH.id}"]`,
     ) as HTMLElement;
@@ -994,6 +988,12 @@ describe("projects list", () => {
     expect(
       within(actions).queryByRole("button", { name: "Choose thread preset" }),
     ).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: "Hide tasks" }));
+    await waitFor(() =>
+      expect(
+        row.querySelector(`[data-project-threads="${LAUNCH.id}"]`),
+      ).toBeNull(),
+    );
     const batches = slot.rpcCalls.filter(
       (call) => call.method === "listProjectThreadsBatch",
     );
@@ -1025,9 +1025,10 @@ describe("projects list", () => {
     expect(within(row).queryByRole("button", { name: "Add task" })).toBeNull();
   });
 
-  it("opens an empty composer for the whole project from its collapsed row", async () => {
+  it("opens an empty composer for the whole project from its expanded row", async () => {
     const slot = renderList({ presets: [PRESET] });
     const row = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
     const projectThreads = await waitFor(() => {
       const element = row.querySelector(
         `[data-project-thread-actions="${LAUNCH.id}"]`,
@@ -1065,6 +1066,7 @@ describe("projects list", () => {
   it("asks for a bb project before opening a composer for an unlinked project", async () => {
     const slot = renderList({ presets: [PRESET] });
     const row = await projectRow(slot, POLISH.id);
+    fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
     const actions = await waitFor(() => {
       const element = row.querySelector(
         `[data-project-thread-actions="${POLISH.id}"]`,
@@ -1099,9 +1101,10 @@ describe("projects list", () => {
     ).toEqual([{ projectId: POLISH.id, linkedBbProjectId: "proj_mono" }]);
   });
 
-  it("attaches an existing thread to the project from its collapsed row", async () => {
+  it("attaches an existing thread to the project from its expanded row", async () => {
     const slot = renderList();
     const row = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
     const projectThreads = await waitFor(() => {
       const element = row.querySelector(
         `[data-project-thread-actions="${LAUNCH.id}"]`,
@@ -1243,6 +1246,38 @@ describe("projects list", () => {
     expect(hide.className).not.toContain("opacity-0");
     fireEvent.click(hide);
     within(row).getByRole("button", { name: "Show tasks" });
+  });
+
+  it("hides the row actions on a collapsed project without a due date and shows them once expanded", async () => {
+    const slot = renderList();
+    const row = await projectRow(slot, PLANNED.id);
+    expect(
+      row.querySelector(`[data-project-thread-actions="${PLANNED.id}"]`),
+    ).toBeNull();
+    expect(within(row).queryByRole("button", { name: /due date/i })).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: "Show tasks" }));
+    const actions = await waitFor(() => {
+      const element = row.querySelector(
+        `[data-project-thread-actions="${PLANNED.id}"]`,
+      );
+      if (element === null)
+        throw new Error("project thread actions not rendered");
+      return element as HTMLElement;
+    });
+    expect(actions.className).not.toContain("opacity-0");
+  });
+
+  it("shows the due date on a collapsed project and its row actions only on hover", async () => {
+    const slot = renderList({
+      projects: [{ ...PLANNED, dueDate: "2026-12-20" }],
+    });
+    const row = await projectRow(slot, PLANNED.id);
+    expect(within(row).getByRole("button", { name: /due date/i })).toBeTruthy();
+    const actions = row.querySelector(
+      `[data-project-thread-actions="${PLANNED.id}"]`,
+    ) as HTMLElement;
+    expect(actions.className).toContain("opacity-0");
+    expect(actions.className).toContain("group-hover/project:opacity-100");
   });
 
   it("completes a project from the row checkbox and reopens it without touching tasks", async () => {

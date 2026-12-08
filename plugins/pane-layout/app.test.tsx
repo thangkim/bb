@@ -10,6 +10,7 @@ describe("pane-layout composition", () => {
       "controller",
       "split-tabs",
       "pane-arrangement-menu",
+      "sidebar-width",
     ]);
     const actionIds = app.threadActions.map((action) => action.id);
     expect(new Set(actionIds).size).toBe(actionIds.length);

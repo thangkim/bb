@@ -189,7 +189,7 @@ export function MinimizedChip({
             "flex cursor-pointer items-center text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground",
             vertical
               ? "h-full w-9 shrink-0 flex-col gap-2 overflow-hidden border-r border-border-seam bg-background py-3"
-              : "relative z-50 h-6 min-w-12 max-w-80 shrink gap-1.5 rounded-md border border-border px-2 [-webkit-app-region:no-drag] [app-region:no-drag]",
+              : "pointer-events-auto relative z-50 h-6 min-w-12 max-w-80 shrink gap-1.5 rounded-md border border-border px-2 [-webkit-app-region:no-drag] [app-region:no-drag]",
           )}
         >
           <span className="relative flex shrink-0">

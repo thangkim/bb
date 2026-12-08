@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   useBbNavigate,
@@ -64,7 +65,11 @@ function renderOverlay(links: {
     "sdk" | "navigate"
   > | null = null;
   function Harness() {
-    context = { sdk: useSdk(), navigate: useBbNavigate() };
+    const sdk = useSdk();
+    const navigate = useBbNavigate();
+    useEffect(() => {
+      context = { sdk, navigate };
+    });
     return <Overlay />;
   }
   const slot = renderSlot(

@@ -35,6 +35,7 @@ import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useLatestRef } from "../../components/use-latest-ref.js";
 
 const DRAG_THRESHOLD_PX = 5;
 
@@ -175,8 +176,7 @@ export function BoardView({ activeOnly = false }: { activeOnly?: boolean }) {
   useEffect(() => {
     setColumns(serverColumns);
   }, [serverColumns]);
-  const columnsRef = useRef(columns);
-  columnsRef.current = columns;
+  const columnsRef = useLatestRef(columns);
 
   const [drag, setDrag] = useState<DragState | null>(null);
   const [quickAddStatus, setQuickAddStatus] = useState<ProjectStatus | null>(

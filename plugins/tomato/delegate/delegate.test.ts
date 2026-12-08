@@ -931,11 +931,11 @@ describe("delegation seed prompt", () => {
 
       ## Recent comments
 
-      ### Sawyer · user · 2026-07-15T17:02:00.000Z
+      ### Sawyer · User · 2026-07-15T17:02:00.000Z
 
       Preserve the existing domain path.
 
-      ### Worker · agent · 2026-07-15T17:03:00.000Z
+      ### Worker · Agent · 2026-07-15T17:03:00.000Z
 
       The schema study is complete.
 

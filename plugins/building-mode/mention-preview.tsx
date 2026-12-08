@@ -10,9 +10,12 @@ import { MENTION_PILL_SELECTOR } from "@thangkim/bb-host-dom";
 import { experimental_usePluginId, useRpc } from "@get-bb/plugin-sdk/app";
 import { ANNOTATION_MENTION_PROVIDER_ID } from "./annotations.js";
 import type { buildingModeRpcContract } from "./server.js";
+import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 
 export const MENTION_PREVIEW_OPEN_DELAY_MS = 350;
 export const MENTION_PREVIEW_CLOSE_DELAY_MS = 150;
+export const COPY_FEEDBACK_MS = 1500;
 
 const PREVIEW_MAX_WIDTH = 512;
 const PREVIEW_MAX_HEIGHT = 384;
@@ -141,6 +144,38 @@ function PreviewBody({ content }: { content: PreviewContent }) {
     return <p className="text-destructive">{content.message}</p>;
   }
   return <p className="whitespace-pre-wrap break-words">{content.context}</p>;
+}
+
+type CopyState = "idle" | "copied" | "failed";
+
+function CopyPromptButton({ text }: { text: string }) {
+  const [state, setState] = useState<CopyState>("idle");
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = setTimeout(() => setState("idle"), COPY_FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const label =
+    state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
+  return (
+    <button
+      type="button"
+      aria-label="Copy prompt"
+      onClick={() => {
+        navigator.clipboard.writeText(text).then(
+          () => setState("copied"),
+          () => setState("failed"),
+        );
+      }}
+      className={cn(
+        "flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 text-2xs hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        state === "failed" && "text-destructive",
+      )}
+    >
+      <Icon name={state === "copied" ? "Check" : "Copy"} className="size-3" />
+      {label}
+    </button>
+  );
 }
 
 export function AnnotationMentionPreviewOverlay() {
@@ -298,8 +333,11 @@ export function AnnotationMentionPreviewOverlay() {
       style={placementStyle(placement)}
       className="pointer-events-auto fixed z-50 flex select-text flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
     >
-      <div className="shrink-0 border-b border-border px-3 py-1.5 text-2xs text-muted-foreground">
-        Prompt sent with this annotation
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border py-1 pl-3 pr-1.5 text-2xs text-muted-foreground">
+        <span className="truncate">Prompt sent with this annotation</span>
+        {content.status === "ready" ? (
+          <CopyPromptButton text={content.context} />
+        ) : null}
       </div>
       <div className="min-h-0 overflow-y-auto overscroll-contain px-3 py-2 text-xs">
         <PreviewBody content={content} />

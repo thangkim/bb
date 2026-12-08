@@ -12,6 +12,7 @@ import {
   type TaskEdit,
   type TaskEntries,
 } from "./optimistic.js";
+import { useLatestRef } from "../../components/use-latest-ref.js";
 
 interface ListTaskEditController {
   entries: TaskEntries;
@@ -32,8 +33,7 @@ export function useListTaskEdits(
   const rpc = useTasksRpc();
   const [entries, setEntries] = useState<TaskEntries>(() => new Map());
   const genRef = useRef(0);
-  const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
+  const onErrorRef = useLatestRef(onError);
 
   useEffect(() => {
     if (serverTasks === undefined) return;
@@ -62,7 +62,7 @@ export function useListTaskEdits(
         },
       );
     },
-    [rpc],
+    [rpc, onErrorRef],
   );
 
   const reorder = useCallback(
@@ -89,7 +89,7 @@ export function useListTaskEdits(
           },
         );
     },
-    [rpc],
+    [rpc, onErrorRef],
   );
 
   const remove = useCallback(
@@ -105,7 +105,7 @@ export function useListTaskEdits(
         },
       );
     },
-    [rpc],
+    [rpc, onErrorRef],
   );
 
   const pending = useMemo(() => pendingIds(entries), [entries]);

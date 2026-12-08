@@ -55,6 +55,7 @@ import {
 } from "./chip";
 import { installBridgedDividerDrag } from "./bridged-divider";
 import { installChromeInsets } from "./chrome-insets";
+import { installHeaderClearance, titleBarReserveCss } from "./header-clearance";
 import { resolveDisplayMode } from "./display-mode";
 import {
   ancestorGridRoots,
@@ -175,8 +176,17 @@ function useTitleBarTray(
     element.className =
       "flex min-w-0 flex-1 items-center gap-1 overflow-hidden px-2 [transform:translateY(var(--bb-macos-chrome-control-y,2px))]";
     titleBar.insertBefore(element, titleBar.children[1] ?? null);
+    const reserveStyle = document.createElement("style");
+    reserveStyle.dataset.bbPlugin = pluginId;
+    reserveStyle.textContent = titleBarReserveCss(`[${TRAY_ATTRIBUTE}]`);
+    document.head.append(reserveStyle);
+    const uninstallClearance = installHeaderClearance(element);
     setTray(element);
-    return () => element.remove();
+    return () => {
+      uninstallClearance();
+      reserveStyle.remove();
+      element.remove();
+    };
   }, [titleBar, pluginId]);
   return tray;
 }

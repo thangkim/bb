@@ -170,7 +170,7 @@ describe("@task mention provider", () => {
       );
       expect(context).toContain("- [x] MEN-2 · Verify mention output");
       expect(context).toContain("- Project: Mentions (Todo)");
-      expect(context).toMatch(/- 01[0-9A-HJKMNP-TV-Z]{24} · acceptance\.md/);
+      expect(context).toMatch(/- acceptance\.md · 01[0-9A-HJKMNP-TV-Z]{24}/);
       expect(context).toContain("Fetch with: bb tomato attachment get ");
       expect(context).toContain("Sawyer · User");
       expect(context).toContain("thr_worker · Mention worker · Working");

@@ -22,6 +22,7 @@ import {
   revealMatch,
 } from "./page-find-matches.js";
 import "./page-find.css";
+import { useLatestRef } from "../components/use-latest-ref.js";
 
 export const PAGE_FIND_RESEARCH_DELAY_MS = 150;
 const PAGE_FIND_BAR_ATTRIBUTE = "data-tomato-find";
@@ -325,14 +326,13 @@ export function PageFind({ rootRef, anchorRef }: PageFindProps) {
   const [session, setSession] = useState<FindSession | null>(null);
   const [query, setQuery] = useState("");
   const requestRef = useRef(0);
-  const sessionRef = useRef(session);
-  sessionRef.current = session;
+  const sessionRef = useLatestRef(session);
 
   const close = useCallback(() => {
     const restore = sessionRef.current?.restoreFocus ?? null;
     setSession(null);
     if (restore?.isConnected) restore.focus();
-  }, []);
+  }, [sessionRef]);
 
   useEffect(() => {
     const isMac = detectMac();

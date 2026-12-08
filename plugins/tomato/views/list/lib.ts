@@ -64,6 +64,7 @@ export function progressPercent(done: number, total: number): number {
 
 export function formatDueDate(dueDate: string, today = new Date()): string {
   const date = new Date(`${dueDate}T00:00:00`);
+  if (Number.isNaN(date.valueOf())) return dueDate;
   return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",

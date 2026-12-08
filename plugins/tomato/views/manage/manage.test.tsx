@@ -31,7 +31,6 @@ if (!window.matchMedia) {
 }
 
 const app = await loadPluginApp(() => import("../../app"));
-const { derivePrefix } = await import("./shared.js");
 const { describePresetEnvironment, savePresetDraft } =
   await import("./preset-dialog.js");
 
@@ -66,17 +65,6 @@ function createdTask(input: Record<string, unknown>): Task {
     labelIds: (input.labelIds as string[]) ?? [],
   });
 }
-
-describe("derivePrefix", () => {
-  it("suggests initials for multi-word names and letters otherwise", () => {
-    expect(derivePrefix("Tasks Plugin")).toBe("TP");
-    expect(derivePrefix("Connect")).toBe("CON");
-    expect(derivePrefix("home-lab v2")).toBe("HLV");
-    expect(derivePrefix("2fa Rollout")).toBe("R");
-    expect(derivePrefix("123")).toBe("");
-    expect(derivePrefix("a b c d e f g h i j k l")).toHaveLength(10);
-  });
-});
 
 describe("NewTaskDialog", () => {
   it.each([

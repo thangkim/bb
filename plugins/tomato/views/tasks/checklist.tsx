@@ -20,10 +20,7 @@ import {
   useTaskListMeta,
   type TaskRowMeta,
 } from "../list/data.js";
-import {
-  ItemRowCheckbox,
-  ItemRowGrid,
-} from "../list/item-row.js";
+import { ItemRowCheckbox, ItemRowGrid } from "../list/item-row.js";
 import { TaskCheckbox } from "../list/icons.js";
 import { partitionLabels } from "../list/lib.js";
 import { editedTasks } from "../list/optimistic.js";
@@ -54,6 +51,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
@@ -72,7 +70,6 @@ function LabelChips({
   onEdit: TaskEditFn;
 }) {
   const labels = task.labelIds.flatMap((id) => labelsById.get(id) ?? []);
-  if (labels.length === 0 && projectLabels.length === 0) return null;
   const { visible, hidden } = partitionLabels(labels, 2);
   const toggleLabel = (labelId: string) => {
     const labelIds = task.labelIds.includes(labelId)
@@ -103,6 +100,11 @@ function LabelChips({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-44">
+        {projectLabels.length === 0 ? (
+          <DropdownMenuItem disabled>
+            No labels in this project
+          </DropdownMenuItem>
+        ) : null}
         {projectLabels.map((label) => (
           <DropdownMenuCheckboxItem
             key={label.id}
@@ -124,9 +126,6 @@ function LabelChips({
 }
 
 const NO_THREADS: readonly TaskThread[] = [];
-
-const HOVER_REVEAL_CLASS =
-  "opacity-0 transition-opacity group-hover/task:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100";
 
 export function ThreadRow({ thread }: { thread: TaskThread }) {
   return (
@@ -350,26 +349,18 @@ function TaskChecklistRow({
           meta={
             !threadsOpen && !hasLabels && task.dueDate === null ? null : (
               <>
-                <div
-                  className={cn(
-                    "relative z-10 min-w-0",
-                    !hasLabels && !threadsOpen && HOVER_REVEAL_CLASS,
-                  )}
-                >
-                  <LabelChips
-                    task={task}
-                    labelsById={labelsById}
-                    projectLabels={projectLabels}
-                    onEdit={onEdit}
-                  />
-                </div>
+                {threadsOpen || hasLabels ? (
+                  <div className="relative z-10 min-w-0">
+                    <LabelChips
+                      task={task}
+                      labelsById={labelsById}
+                      projectLabels={projectLabels}
+                      onEdit={onEdit}
+                    />
+                  </div>
+                ) : null}
                 {threadsOpen || task.dueDate !== null ? (
-                  <div
-                    className={cn(
-                      "relative z-10",
-                      task.dueDate === null && HOVER_REVEAL_CLASS,
-                    )}
-                  >
+                  <div className="relative z-10">
                     <DueDateChip
                       dueDate={task.dueDate}
                       onChange={(dueDate) => onEdit(task, { dueDate })}
@@ -383,30 +374,23 @@ function TaskChecklistRow({
                   </div>
                 ) : null}
                 {threadsOpen ? (
-                  <>
-                    <div
-                      className={cn(
-                        "relative z-10 flex items-center gap-0.5",
-                        HOVER_REVEAL_CLASS,
+                  <div className="relative z-10 flex items-center gap-0.5">
+                    <NewThreadButton
+                      target={{ kind: "task", taskId: task.id }}
+                      projectId={task.projectId}
+                      linked={unlinkedProjectId === null}
+                      onError={onError}
+                      compact
+                    />
+                    <AttachThreadPicker
+                      target={{ kind: "task", taskId: task.id }}
+                      attachedThreadIds={threads.map(
+                        (thread) => thread.threadId,
                       )}
-                    >
-                      <NewThreadButton
-                        target={{ kind: "task", taskId: task.id }}
-                        projectId={task.projectId}
-                        linked={unlinkedProjectId === null}
-                        onError={onError}
-                        compact
-                      />
-                      <AttachThreadPicker
-                        target={{ kind: "task", taskId: task.id }}
-                        attachedThreadIds={threads.map(
-                          (thread) => thread.threadId,
-                        )}
-                        onError={onError}
-                        compact
-                      />
-                    </div>
-                  </>
+                      onError={onError}
+                      compact
+                    />
+                  </div>
                 ) : null}
               </>
             )

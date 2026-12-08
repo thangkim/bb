@@ -32,6 +32,7 @@ import { useDetailToasts } from "./toast.js";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLatestRef } from "../../components/use-latest-ref.js";
 
 interface DetailViewProps {
   taskKey: string;
@@ -98,10 +99,8 @@ function TaskDetail({ task }: { task: Task }) {
   const { toasts, push, dismiss } = useDetailToasts();
 
   const [draft, setDraft] = useState<{ taskId: string; markdown: string }>();
-  const rpcRef = useRef(rpc);
-  rpcRef.current = rpc;
-  const pushRef = useRef(push);
-  pushRef.current = push;
+  const rpcRef = useLatestRef(rpc);
+  const pushRef = useLatestRef(push);
   const saverRef = useRef<DescriptionSaver | null>(null);
   saverRef.current ??= createDescriptionSaver({
     save: async (taskId, markdown) => {

@@ -147,9 +147,18 @@ const memoryStorage = {
 
 beforeEach(() => {
   vi.stubGlobal("localStorage", memoryStorage);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   resetDisplayModeMemory();
   storageEntries.delete(DISPLAY_MODE_STORAGE_KEY);
   cleanup();
@@ -409,19 +418,7 @@ describe("minimized threads on the left rail", () => {
 describe("minimized threads in the top bar", () => {
   const barSettings = { display: "Horizontal strips on top" };
 
-  beforeEach(() => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-  });
-
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -585,6 +582,7 @@ describe("minimized threads in the window title bar", () => {
     });
     const tray = titleBar.querySelector("[data-pane-collapse-tray]");
     expect(tray?.contains(chip)).toBe(true);
+    expect(chip.classList.contains("pointer-events-auto")).toBe(true);
     expect([...titleBar.children].map((child) => child.id || "tray")).toEqual([
       "left-controls",
       "tray",
@@ -611,6 +609,40 @@ describe("minimized threads in the window title bar", () => {
     });
     expect(titleBar.querySelector("[data-pane-collapse-tray]")).toBeNull();
     expect(styleText()).not.toContain("data-pane-collapse-root");
+  });
+
+  it("pushes the pane header title clear of the chips", async () => {
+    mountTitleBar();
+    mountSplitDom();
+    const row = document.createElement("div");
+    row.dataset.testid = "app-page-header-content-row";
+    document.body.append(row);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const box = (left: number, right: number, bottom: number) =>
+          ({
+            left,
+            top: 0,
+            right,
+            bottom,
+            width: right - left,
+            height: bottom,
+          }) as DOMRect;
+        if (this === row) return box(170, 1200, 44);
+        if (this.parentElement?.hasAttribute("data-pane-collapse-tray")) {
+          return box(180, 460, 30);
+        }
+        return box(0, 0, 0);
+      },
+    );
+    mountOverlay("pb");
+    act(() => collapsedPanes.set(new Set(["pa"])));
+
+    await waitFor(() => expect(row.style.paddingLeft).toBe("306px"));
+
+    act(() => collapsedPanes.set(new Set()));
+    expect(row.style.paddingLeft).toBe("");
+    vi.restoreAllMocks();
   });
 
   it("lists the most recently minimized pane first", async () => {

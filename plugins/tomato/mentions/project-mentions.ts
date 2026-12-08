@@ -3,7 +3,7 @@ import type { BbPluginApi, PluginMentionItem } from "@get-bb/plugin-sdk";
 import type { TasksApiStore } from "../api";
 import { escapeLike, type Project, type ProjectThread } from "../db";
 import { displayName } from "../shared/display-name";
-import { formatProjectTasks } from "./index";
+import { formatProjectTasks } from "../shared/context-format";
 
 const SEARCH_LIMIT = 10;
 

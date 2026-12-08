@@ -50,3 +50,13 @@ reachable from the app. Images from other origins that do not allow
 cross-origin requests cannot be fetched, so copying them fails. The preview
 shortcut finds the preview by its `Close image preview` button inside a modal
 dialog; a bb release that renames that control needs a plugin update.
+
+## Copy message with several images
+
+bb's **Copy message** button puts the text and only the first image on the
+clipboard. When you paste that into a bb composer, core attaches the first
+image and this plugin attaches the other images of the same message.
+
+This works only in the same bb window where you clicked Copy message, and only
+from the inline button. The overflow menu entry and pastes into other apps
+still carry the first image only.

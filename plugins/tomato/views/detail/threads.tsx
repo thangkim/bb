@@ -10,9 +10,9 @@ import { errorMessage } from "../../shared/errors.js";
 import {
   PR_STATE_META,
   THREAD_STATUS_META,
-  formatRelativeTime,
   isActiveThread,
 } from "./meta.js";
+import { formatRelativeTime } from "../activity/time.js";
 import { PresetDialog, savePresetDraft } from "../manage/preset-dialog.js";
 import { ConfirmDialog } from "../../components/confirm-dialog.js";
 import { useOpenThreadInSplit } from "../../components/use-open-thread-in-split.js";
@@ -128,7 +128,7 @@ function ThreadCard({
             {meta.label}
           </span>
           <span
-            title={`${thread.presetName} · attached ${formatRelativeTime(thread.attachedAt)}`}
+            title={`${thread.presetName} · attached ${formatRelativeTime(thread.attachedAt, Date.now())}`}
             className="flex min-w-0 items-center gap-1 text-muted-foreground"
           >
             <Icon name="Link" className="size-3 shrink-0" />

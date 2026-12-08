@@ -191,6 +191,46 @@ describe("AnnotationMentionPreviewOverlay", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("copies the full prompt from the popover", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    try {
+      renderOverlay(() => ({ context: FULL_CONTEXT }));
+      const { label } = mountPill();
+      fireEvent.pointerOver(label);
+      await advance(MENTION_PREVIEW_OPEN_DELAY_MS);
+
+      const button = screen.getByRole("button", { name: "Copy prompt" });
+      fireEvent.pointerDown(button);
+      fireEvent.click(button);
+      await advance(0);
+
+      expect(writeText).toHaveBeenCalledWith(FULL_CONTEXT);
+      expect(screen.getByRole("tooltip")).not.toBeNull();
+      expect(button.textContent).toBe("Copied");
+    } finally {
+      if (original === undefined) {
+        Reflect.deleteProperty(navigator, "clipboard");
+      } else {
+        Object.defineProperty(navigator, "clipboard", original);
+      }
+    }
+  });
+
+  it("hides the copy button until the prompt loads", async () => {
+    renderOverlay(() => new Promise(() => undefined));
+    const { label } = mountPill();
+    fireEvent.pointerOver(label);
+    await advance(MENTION_PREVIEW_OPEN_DELAY_MS);
+
+    expect(screen.getByRole("tooltip").textContent).toContain("Loading prompt");
+    expect(screen.queryByRole("button", { name: "Copy prompt" })).toBeNull();
+  });
+
   it("does not open when the pointer passes over a pill quickly", async () => {
     const calls = renderOverlay(() => ({ context: FULL_CONTEXT }));
     const { label } = mountPill();

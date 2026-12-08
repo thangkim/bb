@@ -29,6 +29,7 @@ import { Icon } from "@/components/ui/icon";
 import { TasksRefreshProvider } from "./refresh.js";
 import { TopbarSlotProvider } from "./topbar-slot.js";
 import { ActiveThreadProvider } from "../components/active-thread.js";
+import { useLatestRef } from "../components/use-latest-ref.js";
 
 const BOARD_MIN_WIDTH = 448;
 
@@ -129,8 +130,7 @@ function TasksAppShellContent({ subPath }: PluginNavPanelProps) {
   const backFromTask = () =>
     navigation.go(lastBrowseRouteRef.current ?? { kind: "all" });
   const onTaskRoute = route.kind === "task";
-  const backRef = useRef(backFromTask);
-  backRef.current = backFromTask;
+  const backRef = useLatestRef(backFromTask);
   useEffect(() => {
     if (!onTaskRoute) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -141,7 +141,7 @@ function TasksAppShellContent({ subPath }: PluginNavPanelProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onTaskRoute]);
+  }, [onTaskRoute, backRef]);
 
   const noProjects = projects.data !== undefined && projects.data.length === 0;
   const newTaskProjectId = route.kind === "project" ? route.projectId : null;

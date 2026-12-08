@@ -22,6 +22,7 @@ import {
   type MentionItem,
   type MentionSuggestionHandle,
 } from "./extensions.js";
+import { useLatestRef } from "../components/use-latest-ref.js";
 
 function isImeComposing(event: KeyboardEvent): boolean {
   return event.isComposing || event.keyCode === 229;
@@ -228,27 +229,18 @@ export function TasksEditor({
   const bubbleRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<Editor | null>(null);
   const lastMarkdownRef = useRef(value);
-  const changeRef = useRef(onChange);
-  changeRef.current = onChange;
-  const placeholderRef = useRef(placeholder);
-  placeholderRef.current = placeholder;
-  const uploadRef = useRef(onUploadImage);
-  uploadRef.current = onUploadImage;
-  const attachFilesRef = useRef(onAttachFiles);
-  attachFilesRef.current = onAttachFiles;
-  const mentionItemsRef = useRef(mentionItems);
-  mentionItemsRef.current = mentionItems;
-  const openThreadRef = useRef(onOpenThread);
-  openThreadRef.current = onOpenThread;
-  const onSubmitRef = useRef(onSubmit);
-  onSubmitRef.current = onSubmit;
-  const readyRef = useRef(onEditorReady);
-  readyRef.current = onEditorReady;
+  const changeRef = useLatestRef(onChange);
+  const placeholderRef = useLatestRef(placeholder);
+  const uploadRef = useLatestRef(onUploadImage);
+  const attachFilesRef = useLatestRef(onAttachFiles);
+  const mentionItemsRef = useLatestRef(mentionItems);
+  const openThreadRef = useLatestRef(onOpenThread);
+  const onSubmitRef = useLatestRef(onSubmit);
+  const readyRef = useLatestRef(onEditorReady);
   const initialValueRef = useRef(value);
   const isPointerCoarse = usePointerCoarse();
   const canSubmitWithEnterKey = Boolean(onSubmit) && !isPointerCoarse;
-  const canSubmitWithEnterRef = useRef(canSubmitWithEnterKey);
-  canSubmitWithEnterRef.current = canSubmitWithEnterKey;
+  const canSubmitWithEnterRef = useLatestRef(canSubmitWithEnterKey);
   const editorEnterKeyHint = onSubmit
     ? isPointerCoarse
       ? "enter"
@@ -266,8 +258,7 @@ export function TasksEditor({
     mentionRef.current = next;
     setMentionState(next);
   };
-  const setMentionRef = useRef(setMention);
-  setMentionRef.current = setMention;
+  const setMentionRef = useLatestRef(setMention);
 
   useEffect(() => {
     ensureEditorStyles();
@@ -465,10 +456,24 @@ export function TasksEditor({
     return () => {
       root.removeEventListener("click", onClick);
       editorRef.current = null;
-      setMentionRef.current(null);
+      mentionRef.current = null;
+      setMentionState(null);
       editor.destroy();
     };
-  }, [readOnly, variant]);
+  }, [
+    readOnly,
+    variant,
+    attachFilesRef,
+    canSubmitWithEnterRef,
+    changeRef,
+    mentionItemsRef,
+    onSubmitRef,
+    openThreadRef,
+    placeholderRef,
+    readyRef,
+    setMentionRef,
+    uploadRef,
+  ]);
 
   useEffect(() => {
     initialValueRef.current = value;

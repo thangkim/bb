@@ -12,6 +12,7 @@ import {
   writeQuerySnapshot,
 } from "./query-snapshot.js";
 import { useTasksRefresh } from "./refresh.js";
+import { useLatestRef } from "../components/use-latest-ref.js";
 
 export function useTasksRpc() {
   return useRpc<TasksRpcContract>();
@@ -86,14 +87,13 @@ function useInvalidation(
   onInvalidate: () => void,
   scope: InvalidationScope,
 ): void {
-  const ref = useRef({ channels, onInvalidate, scope });
-  ref.current = { channels, onInvalidate, scope };
+  const ref = useLatestRef({ channels, onInvalidate, scope });
   const fire = useCallback((channel: InvalidationChannel, payload: unknown) => {
     const current = ref.current;
     if (!current.channels.includes(channel)) return;
     if (outOfScope(current.scope, payload)) return;
     current.onInvalidate();
-  }, []);
+  }, [ref]);
   useRealtime("tasks:changed", (payload) => fire("tasks:changed", payload));
   useRealtime("projects:changed", (payload) =>
     fire("projects:changed", payload),
@@ -130,10 +130,8 @@ export function useTasksQuery<T>(
   const rpc = useTasksRpc();
   const { generation, beginGenerationWork, endGenerationWork } =
     useTasksRefresh();
-  const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
-  const snapshotRef = useRef(options.snapshot);
-  snapshotRef.current = options.snapshot;
+  const fetcherRef = useLatestRef(fetcher);
+  const snapshotRef = useLatestRef(options.snapshot);
   const [state, setState] = useState<{
     data: T | undefined;
     error: string | null;
@@ -174,7 +172,7 @@ export function useTasksQuery<T>(
         }));
       },
     );
-  }, [rpc, depsKey]);
+  }, [rpc, depsKey, fetcherRef, snapshotRef]);
   useEffect(() => {
     const generationBumped = previousGenerationRef.current !== generation;
     previousGenerationRef.current = generation;

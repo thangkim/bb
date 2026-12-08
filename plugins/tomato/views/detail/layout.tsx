@@ -18,7 +18,7 @@ export function DetailLayout({
   return (
     <div className="@container flex min-h-full flex-col">
       <div className="flex flex-1 items-stretch">
-        <div className="mx-auto w-full min-w-0 max-w-[55rem] flex-1 px-4 pb-8 pt-4">
+        <div className="mx-auto w-full min-w-0 max-w-[55rem] flex-1 pb-8 pt-4">
           {children}
         </div>
         {rail}

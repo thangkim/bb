@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Split pane layout tools: minimize panes to chips or strips, open a new thread beside the focused pane or reopen a closed one, and move Full Screen, Move and Close actions into the thread menu.",
+  "description": "Split pane layout tools: minimize panes to chips or strips, open a new thread beside the focused pane or reopen a closed one, move Full Screen, Move and Close actions into the thread menu, and drag the left sidebar wider than bb's 460px limit, up to 1200px.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.5.27"
   },
   "bb": {
     "name": "Pane layout",
-    "description": "Minimize split panes from the \"...\" menu or Shift+Option+Z, open a new thread beside the focused pane with Alt+D, reopen closed threads with Mod+Alt+T, and find Full Screen, Move pane and Close pane in the thread's \"...\" menu.",
+    "description": "Minimize split panes from the \"...\" menu or Shift+Option+Z, open a new thread beside the focused pane with Alt+D, reopen closed threads with Mod+Alt+T, and find Full Screen, Move pane and Close pane in the thread's \"...\" menu. Drag the left sidebar up to 1200px wide.",
     "branding": {
       "icon": "Columns2"
     },

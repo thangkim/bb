@@ -8,6 +8,11 @@ import {
   type Task,
   type TaskThread,
 } from "../db";
+import {
+  formatAttachments,
+  formatComments,
+  formatProjectTasks,
+} from "../shared/context-format";
 import { displayName } from "../shared/display-name";
 
 const SEARCH_LIMIT = 10;
@@ -85,39 +90,6 @@ function attachmentManifest(
       `,
     )
     .all(taskId, taskId);
-}
-
-export function formatProjectTasks(tasks: readonly Task[]): string {
-  if (tasks.length === 0) return "None.";
-  return tasks
-    .map(
-      (task) =>
-        `- [${task.status === "done" ? "x" : " "}] ${task.key} · ${task.title}`,
-    )
-    .join("\n");
-}
-
-function formatAttachments(
-  attachments: readonly Pick<Attachment, "id" | "fileName">[],
-): string {
-  if (attachments.length === 0) return "None.";
-  return attachments
-    .map(
-      (attachment) =>
-        `- ${attachment.id} · ${attachment.fileName}\n` +
-        `  Fetch with: bb tomato attachment get ${attachment.id} --out <path>`,
-    )
-    .join("\n");
-}
-
-function formatComments(comments: readonly Comment[]): string {
-  if (comments.length === 0) return "None.";
-  return comments
-    .map(
-      (comment) =>
-        `### ${comment.authorName} · ${displayName(comment.kind)} · ${comment.createdAt}\n\n${comment.body}`,
-    )
-    .join("\n\n");
 }
 
 function formatThreads(threads: readonly TaskThread[]): string {

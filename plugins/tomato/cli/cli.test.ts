@@ -362,6 +362,21 @@ describe("bb tomato CLI", () => {
     await harness.dispose();
   });
 
+  it("derives a project prefix with the same rule as the new project dialog", async () => {
+    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
+    await plugin(bb);
+    const create = async (name: string) =>
+      JSON.parse(
+        stdout(await harness.runCli(["project", "create", "--name", name, "--json"])),
+      ).project.prefix;
+
+    expect(await create("My Project")).toBe("MP");
+    expect(await create("Mobile Platform")).toBe("MP2");
+    expect(await create("123")).toBe("P");
+
+    await harness.dispose();
+  });
+
   it("moves a task into another project and records the move", async () => {
     const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
     await plugin(bb);

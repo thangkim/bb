@@ -57,6 +57,7 @@ describe("formatDueDate", () => {
     const today = new Date("2026-07-15T12:00:00");
     expect(formatDueDate("2026-07-18", today)).toBe("Jul 18");
     expect(formatDueDate("2027-01-02", today)).toBe("Jan 2, 2027");
+    expect(formatDueDate("not-a-date", today)).toBe("not-a-date");
   });
 });
 

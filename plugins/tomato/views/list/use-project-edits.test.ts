@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { makeProject } from "../../test-fixtures.js";
 import {
-  positionBetween,
+  projectPositionBetween,
   reconcileProjectOverrides,
 } from "./use-project-edits.js";
 
 const A = makeProject({ id: "01HZZZZZZZZZZZZZZZZZZZZZPA", position: 1024 });
 const B = makeProject({ id: "01HZZZZZZZZZZZZZZZZZZZZZPB", position: 2048 });
 
-describe("positionBetween", () => {
+describe("projectPositionBetween", () => {
   it("mirrors the server's midpoint placement", () => {
-    expect(positionBetween(A, B, 0)).toBe(1536);
-    expect(positionBetween(A, undefined, 0)).toBe(2048);
-    expect(positionBetween(undefined, A, 0)).toBe(512);
-    expect(positionBetween(undefined, undefined, 99)).toBe(99);
+    expect(projectPositionBetween(A, B, 0)).toBe(1536);
+    expect(projectPositionBetween(A, undefined, 0)).toBe(2048);
+    expect(projectPositionBetween(undefined, A, 0)).toBe(512);
+    expect(projectPositionBetween(undefined, undefined, 99)).toBe(99);
   });
 });
 

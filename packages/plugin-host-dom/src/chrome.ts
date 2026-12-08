@@ -10,3 +10,7 @@ export const SIDEBAR_HEADER_SLOT_SELECTOR =
   '[data-testid="sidebar-header-slot"], [data-sidebar-header-slot]';
 export const RIGHT_PANEL_TOOLBAR_SELECTOR =
   '[role="toolbar"][aria-label="Right panel views"]';
+export const SIDEBAR_RESIZE_HANDLE_SELECTOR =
+  '[data-testid$="sidebar-resize-handle"]';
+export const SIDEBAR_INSET_SELECTOR = '[data-sidebar="inset"]';
+export const BROWSER_VIEW_BOUNDS_SYNC_EVENT = "bb:browser-view-bounds-sync";

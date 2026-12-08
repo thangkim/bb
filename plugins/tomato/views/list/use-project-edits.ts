@@ -3,6 +3,7 @@ import type { Project, ProjectStatus } from "../../shared/contract.js";
 import { errorMessage } from "../../shared/errors.js";
 import { useTasksRpc } from "../../shell/data.js";
 import type { ProjectEdit } from "./property-menus.js";
+import { useLatestRef } from "../../components/use-latest-ref.js";
 
 type ProjectPatch = ProjectEdit & { position?: number };
 
@@ -37,7 +38,7 @@ export function reconcileProjectOverrides(
   return next.size === overrides.size ? overrides : next;
 }
 
-export function positionBetween(
+export function projectPositionBetween(
   before: Project | undefined,
   after: Project | undefined,
   fallback: number,
@@ -68,8 +69,7 @@ export function useProjectEdits(
   const rpc = useTasksRpc();
   const [overrides, setOverrides] = useState<Overrides>(() => new Map());
   const genRef = useRef(0);
-  const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
+  const onErrorRef = useLatestRef(onError);
 
   useEffect(() => {
     if (serverProjects === undefined) return;
@@ -119,7 +119,7 @@ export function useProjectEdits(
         },
       );
     },
-    [],
+    [onErrorRef],
   );
 
   const edit = useCallback(
@@ -159,7 +159,7 @@ export function useProjectEdits(
         project.id,
         {
           status,
-          position: positionBetween(before, after, Number.MAX_SAFE_INTEGER),
+          position: projectPositionBetween(before, after, Number.MAX_SAFE_INTEGER),
         },
         rpc
           .call("moveProject", {
@@ -185,7 +185,7 @@ export function useProjectEdits(
           (error: unknown) => onErrorRef.current(errorMessage(error)),
         );
     },
-    [rpc],
+    [rpc, onErrorRef],
   );
 
   const projects = useMemo(() => {

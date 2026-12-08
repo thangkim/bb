@@ -34,9 +34,9 @@ import {
   ColorSwatchPicker,
   DEFAULT_COLOR,
   describeCreateProjectError,
-  derivePrefix,
   Field,
 } from "./shared.js";
+import { derivePrefix } from "../../shared/prefix.js";
 import { BbProjectLinkPicker } from "./bb-project-link.js";
 
 const NO_FOLDER = "__none__";

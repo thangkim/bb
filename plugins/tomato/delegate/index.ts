@@ -20,6 +20,11 @@ import {
   presetReasoningLevelSchema,
   presetServiceTierSchema,
 } from "../shared/contract";
+import {
+  formatAttachments,
+  formatComments,
+  formatProjectTasks,
+} from "../shared/context-format";
 import { displayName } from "../shared/display-name";
 import { errorMessage } from "../shared/errors";
 import { truncateToWidth } from "../shared/text-measure";
@@ -79,39 +84,6 @@ interface SeedPromptInput {
 
 function markdownSection(title: string, body: string): string {
   return `## ${title}\n\n${body}`;
-}
-
-function formatProjectTasks(tasks: readonly Task[]): string {
-  if (tasks.length === 0) return "None.";
-  return tasks
-    .map(
-      (task) =>
-        `- [${task.status === "done" ? "x" : " "}] ${task.key} · ${task.title}`,
-    )
-    .join("\n");
-}
-
-function formatAttachments(
-  attachments: readonly Pick<Attachment, "id" | "fileName">[],
-): string {
-  if (attachments.length === 0) return "None.";
-  return attachments
-    .map(
-      (attachment) =>
-        `- ${attachment.fileName} · ${attachment.id}\n` +
-        `  Fetch with: bb tomato attachment get ${attachment.id} --out <path>`,
-    )
-    .join("\n");
-}
-
-function formatComments(comments: readonly Comment[]): string {
-  if (comments.length === 0) return "None.";
-  return comments
-    .map(
-      (comment) =>
-        `### ${comment.authorName} · ${comment.kind} · ${comment.createdAt}\n\n${comment.body}`,
-    )
-    .join("\n\n");
 }
 
 export function buildSeedPrompt(input: SeedPromptInput): string {

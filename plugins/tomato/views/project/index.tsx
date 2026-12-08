@@ -46,6 +46,7 @@ import { byRecentActivity, useThreadActivity } from "../tasks/thread-order.js";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLatestRef } from "../../components/use-latest-ref.js";
 
 const DESCRIPTION_SAVE_DELAY_MS = 800;
 
@@ -211,10 +212,8 @@ function ProjectDetail({
   };
 
   const [draft, setDraft] = useState<{ projectId: string; markdown: string }>();
-  const rpcRef = useRef(rpc);
-  rpcRef.current = rpc;
-  const pushRef = useRef(push);
-  pushRef.current = push;
+  const rpcRef = useLatestRef(rpc);
+  const pushRef = useLatestRef(push);
   const saverRef = useRef<DescriptionSaver | null>(null);
   saverRef.current ??= createDescriptionSaver({
     save: async (projectId, markdown) => {
@@ -256,7 +255,7 @@ function ProjectDetail({
       toasts={toasts}
       onDismissToast={dismiss}
       rail={
-        <aside className="hidden w-56 shrink-0 py-10 pl-2 pr-6 @[45rem]:block">
+        <aside className="hidden w-56 shrink-0 py-10 pl-2 pr-3 @[45rem]:block">
           <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">
             Properties
           </h2>

@@ -14,6 +14,7 @@ import { PANEL_PATH, tasksRouteToSubPath } from "../../shell/routes.js";
 import { DetailView } from "../detail/index.js";
 import { PRIORITY_LABELS } from "../list/lib.js";
 import { PriorityTag, TaskCheckbox } from "../list/icons.js";
+import { useLatestRef } from "../../components/use-latest-ref.js";
 
 const TASK_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,9}-\d+$/;
 
@@ -30,8 +31,7 @@ function useTaskEmbed(taskKey: string): {
   const rpc = useTasksRpc();
   const [state, setState] = useState<TaskEmbedState>({ kind: "loading" });
   const seqRef = useRef(0);
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  const stateRef = useLatestRef(state);
 
   const refresh = useCallback(() => {
     if (taskKey === "") return;
@@ -58,7 +58,7 @@ function useTaskEmbed(taskKey: string): {
       const current = stateRef.current;
       if (current.kind !== "found" || matches(current.task)) refresh();
     },
-    [refresh],
+    [refresh, stateRef],
   );
   useRealtime("tasks:changed", (payload) => {
     const taskId = isRecord(payload) ? payload.taskId : undefined;

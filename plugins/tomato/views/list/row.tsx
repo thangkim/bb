@@ -14,10 +14,7 @@ import { ProgressBar } from "../../components/progress-bar.js";
 import { useActiveThread } from "../../components/active-thread.js";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import {
-  ItemRowCheckbox,
-  ItemRowGrid,
-} from "./item-row.js";
+import { ItemRowCheckbox, ItemRowGrid } from "./item-row.js";
 import {
   COLLAPSED_PROJECT_THREADS_STORAGE_KEY,
   EXPANDED_PROJECTS_STORAGE_KEY,
@@ -60,6 +57,9 @@ interface ProjectRowProps {
   onError: (message: string) => void;
   isLastInSection: boolean;
 }
+
+const HOVER_ONLY_CLASS =
+  "opacity-0 transition-opacity group-hover/project:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 pointer-coarse:opacity-100";
 
 export function ProjectRow({
   project,
@@ -218,48 +218,50 @@ export function ProjectRow({
             </>
           }
           meta={
-            <>
-              <DueDateChip
-                dueDate={project.dueDate}
-                onChange={(dueDate) => onEdit(project, { dueDate })}
-                open={openMenu === "dueDate"}
-                onOpenChange={(next) => setOpenMenu(next ? "dueDate" : null)}
-                className={cn(
-                  "border-0 hover:bg-state-hover",
-                  project.dueDate === null
-                    ? "size-5 justify-center px-0"
-                    : "px-1",
-                )}
-              />
-              <ProjectThreadActions
-                projectId={project.id}
-                linked={project.linkedBbProjectId !== null}
-                threads={threads}
-                onError={onError}
-                compact
-                className="gap-0.5"
-              >
-                {visibleThreads.length > 0 ? (
-                  <ActionTooltip label={threadsLabel}>
-                    <button
-                      type="button"
-                      aria-label={threadsLabel}
-                      onClick={() =>
-                        expanded
-                          ? toggleThreadsCollapsed(project.id)
-                          : toggleProjectExpanded(project.id)
-                      }
-                      className={ICON_ACTION_CLASS}
-                    >
-                      <HugeiconsIcon
-                        icon={threadsCollapsed ? ViewOffIcon : ViewIcon}
-                        className="size-3.5 shrink-0"
-                      />
-                    </button>
-                  </ActionTooltip>
-                ) : null}
-              </ProjectThreadActions>
-            </>
+            !expanded && project.dueDate === null ? null : (
+              <>
+                <DueDateChip
+                  dueDate={project.dueDate}
+                  onChange={(dueDate) => onEdit(project, { dueDate })}
+                  open={openMenu === "dueDate"}
+                  onOpenChange={(next) => setOpenMenu(next ? "dueDate" : null)}
+                  className={cn(
+                    "border-0 hover:bg-state-hover",
+                    project.dueDate === null
+                      ? "size-5 justify-center px-0"
+                      : "px-1",
+                  )}
+                />
+                <ProjectThreadActions
+                  projectId={project.id}
+                  linked={project.linkedBbProjectId !== null}
+                  threads={threads}
+                  onError={onError}
+                  compact
+                  className={cn("gap-0.5", !expanded && HOVER_ONLY_CLASS)}
+                >
+                  {visibleThreads.length > 0 ? (
+                    <ActionTooltip label={threadsLabel}>
+                      <button
+                        type="button"
+                        aria-label={threadsLabel}
+                        onClick={() =>
+                          expanded
+                            ? toggleThreadsCollapsed(project.id)
+                            : toggleProjectExpanded(project.id)
+                        }
+                        className={ICON_ACTION_CLASS}
+                      >
+                        <HugeiconsIcon
+                          icon={threadsCollapsed ? ViewOffIcon : ViewIcon}
+                          className="size-3.5 shrink-0"
+                        />
+                      </button>
+                    </ActionTooltip>
+                  ) : null}
+                </ProjectThreadActions>
+              </>
+            )
           }
         />
         {hasThreadLinks || expanded ? (

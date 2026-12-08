@@ -12,10 +12,11 @@ import { PRIORITIES, PROJECT_STATUSES } from "../../shared/contract.js";
 import type { Preset } from "../../shared/contract.js";
 import { errorMessage } from "../../shared/errors.js";
 import { useTasksQuery, useTasksRpc } from "../../shell/data.js";
-import { StatusIcon, formatDueDate, isActiveThread } from "./meta.js";
-import { priorityTagLabel, TaskCheckbox } from "../list/icons.js";
+import { isActiveThread } from "./meta.js";
+import { priorityTagLabel, StatusIcon, TaskCheckbox } from "../list/icons.js";
 import {
   DUE_DATE_PRESETS,
+  formatDueDate,
   localIsoDate,
   PRIORITY_LABELS,
   STATUS_LABELS,
@@ -560,10 +561,10 @@ export function PropertiesRail({
     ["projects:changed"],
   );
   return (
-    <aside className={cn("w-56 shrink-0 py-10 pl-2 pr-6", className)}>
-      <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">
-        Properties
-      </h2>
+    <aside
+      aria-label="Properties"
+      className={cn("w-50 shrink-0 py-10 pl-2 pr-3", className)}
+    >
       <DoneToggle
         status={task.status}
         onChange={(status) => onUpdate({ status })}

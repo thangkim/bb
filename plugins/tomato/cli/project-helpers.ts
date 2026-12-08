@@ -5,7 +5,7 @@ import {
   type SidebarProjectSummary,
 } from "../shared/contract";
 import { table } from "./format";
-import { allocatePrefix } from "./prefix";
+import { allocatePrefix, derivePrefix as derivePrefixBase } from "../shared/prefix";
 import { type TasksDomain, CliError } from "./common";
 
 export const DEFAULT_PROJECT_COLOR = "blue";
@@ -18,11 +18,8 @@ export function derivePrefix(
   name: string,
   projects: readonly Project[],
 ): string {
-  let base = name.toUpperCase().replace(/[^A-Z0-9]/gu, "");
-  if (!base || !/^[A-Z]/u.test(base)) base = `P${base}`;
-  base = base.slice(0, 10);
   const prefix = allocatePrefix(
-    base,
+    derivePrefixBase(name) || "P",
     new Set(projects.map((project) => project.prefix)),
   );
   if (prefix === null) {

@@ -4,11 +4,11 @@ import {
   useRealtimeConnectionState,
 } from "@get-bb/plugin-sdk/app";
 import { useTasksRpc } from "./data.js";
+import { useLatestRef } from "../components/use-latest-ref.js";
 
 export function TasksSidebarAccessory() {
   const rpc = useTasksRpc();
-  const rpcRef = useRef(rpc);
-  rpcRef.current = rpc;
+  const rpcRef = useLatestRef(rpc);
   const connectionState = useRealtimeConnectionState();
   const requestState = useRef({
     isMounted: true,
@@ -39,7 +39,7 @@ export function TasksSidebarAccessory() {
         request.isRunning = false;
       }
     })();
-  }, []);
+  }, [rpcRef]);
 
   useEffect(() => {
     const request = requestState.current;
