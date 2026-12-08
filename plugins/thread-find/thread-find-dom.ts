@@ -1,36 +1,35 @@
-export const THREAD_FIND_BAR_ATTRIBUTE = "data-thread-find";
-export const THREAD_FIND_SEARCH_ROOT_SELECTOR =
-  '[data-timeline-row-list="top-level"]';
-export const THREAD_FIND_IGNORED_SELECTOR =
-  "[data-scroll-footer], [data-scroll-overlay]";
+import {
+  BROWSER_ROOT_SELECTOR,
+  MAIN_THREAD_WINDOW_SELECTOR,
+  OPEN_MODAL_SELECTOR,
+  PANE_FOCUSED_ATTRIBUTE,
+  PANE_FOCUSED_SELECTOR,
+  SCROLL_FOOTER_SELECTOR,
+  TERMINAL_ROOT_SELECTOR,
+  THREAD_WINDOW_SELECTOR,
+  TIMELINE_ROW_LIST_SELECTOR,
+  TIMELINE_ITEMS_SELECTOR,
+  TIMELINE_ROW_ID_ATTRIBUTE,
+} from "@thangkim/bb-host-dom";
 
-const THREAD_WINDOW_SELECTOR = "[data-thread-window]";
-const MAIN_THREAD_WINDOW_SELECTOR =
-  "[data-thread-window]:not([data-surface-tone])";
-const PANE_WITH_FOCUS_STATE_SELECTOR = "[data-split-pane-id][data-focused]";
+export const THREAD_FIND_BAR_ATTRIBUTE = "data-thread-find";
+
 const HIDDEN_ANCESTOR_SELECTOR = '[aria-hidden="true"], [inert]';
-const NATIVE_FIND_OWNER_SELECTOR = "[data-app-browser], [data-app-terminal]";
-const OPEN_MODAL_SELECTOR = [
-  '[aria-modal="true"]:not([inert]):not([inert] *):not([data-state="closed"])',
-  '[role="dialog"][data-state="open"]:not([inert]):not([inert] *)',
-].join(", ");
-const SCROLL_FOOTER_SELECTOR = "[data-scroll-footer]";
-const TIMELINE_ITEMS_SELECTOR = ":scope > [data-timeline-items]";
-const TIMELINE_ROW_ID_ATTRIBUTE = "data-timeline-row-id";
+const NATIVE_FIND_OWNER_SELECTOR = `${BROWSER_ROOT_SELECTOR}, ${TERMINAL_ROOT_SELECTOR}`;
 const ROW_MOUNT_MAX_STEPS = 400;
 const ROW_MOUNT_STALL_TIMEOUT_MS = 4_000;
 const ROW_MOUNT_MIN_STEP_PX = 48;
 
 function isSearchableThreadWindow(element: HTMLElement): boolean {
   return (
-    element.querySelector(THREAD_FIND_SEARCH_ROOT_SELECTOR) !== null &&
+    element.querySelector(TIMELINE_ROW_LIST_SELECTOR) !== null &&
     element.closest(HIDDEN_ANCESTOR_SELECTOR) === null
   );
 }
 
 function isInFocusedPane(element: HTMLElement): boolean {
-  const pane = element.closest(PANE_WITH_FOCUS_STATE_SELECTOR);
-  return pane === null || pane.getAttribute("data-focused") === "true";
+  const pane = element.closest(PANE_FOCUSED_SELECTOR);
+  return pane === null || pane.getAttribute(PANE_FOCUSED_ATTRIBUTE) === "true";
 }
 
 export function resolveThreadWindow(
@@ -48,10 +47,6 @@ export function resolveThreadWindow(
         isSearchableThreadWindow(candidate) && isInFocusedPane(candidate),
     ) ?? null
   );
-}
-
-export function isMacPlatform(platform: string): boolean {
-  return /Mac|iPhone|iPad|iPod/u.test(platform);
 }
 
 export function isFindShortcut(event: KeyboardEvent, isMac: boolean): boolean {

@@ -3,6 +3,7 @@ import {
   useSidebarSplitLayout,
   type PluginNavPanelProps,
 } from "@get-bb/plugin-sdk/app";
+import { OPEN_OVERLAY_SELECTOR } from "@thangkim/bb-host-dom";
 import { useProjects } from "./data.js";
 import { usePersistentPaneWidth } from "./pane-width.js";
 import {
@@ -41,11 +42,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 function hasOpenOverlay(): boolean {
-  return (
-    document.querySelector(
-      '[role="dialog"], [role="menu"], [role="listbox"]',
-    ) !== null
-  );
+  return document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
 }
 
 export function RouteOutlet({

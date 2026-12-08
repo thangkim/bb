@@ -1,3 +1,4 @@
+import { MESSAGE_GROUP_SELECTOR } from "@thangkim/bb-host-dom";
 import {
   useCallback,
   useEffect,
@@ -34,7 +35,7 @@ interface Target {
 }
 
 const TRIGGER = 'button[aria-label="Token usage"]';
-const MESSAGE = '[class~="group/message"]';
+const MESSAGE = MESSAGE_GROUP_SELECTOR;
 const POPOVER = "[data-token-usage-popover]";
 const HOVER_OPEN_MS = 120;
 const HOVER_CLOSE_MS = 200;

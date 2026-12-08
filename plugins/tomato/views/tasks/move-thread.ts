@@ -6,6 +6,11 @@ import {
   type DragEvent,
 } from "react";
 import { useRpc } from "@get-bb/plugin-sdk/app";
+import {
+  DRAG_LABEL_SELECTOR,
+  PANE_DRAG_HANDLE_SELECTOR,
+  PANE_SELECTOR,
+} from "@thangkim/bb-host-dom";
 import type { DelegationRpcContract } from "../../delegate/contract.js";
 import { errorMessage } from "../../shared/errors.js";
 
@@ -125,16 +130,16 @@ function pointerDropKeyAt(x: number, y: number): string | null {
 
 function hostSplitOverlay(): HTMLElement | null {
   return (
-    document.querySelector<HTMLElement>("[data-split-drag-label]")
-      ?.parentElement ?? null
+    document.querySelector<HTMLElement>(DRAG_LABEL_SELECTOR)?.parentElement ??
+    null
   );
 }
 
 function forwardToPaneTitle(event: PointerEvent) {
   if (!(event.target instanceof Element)) return;
   const title = event.target
-    .closest("[data-split-pane-id]")
-    ?.querySelector<HTMLElement>("header p.cursor-grab");
+    .closest(PANE_SELECTOR)
+    ?.querySelector<HTMLElement>(PANE_DRAG_HANDLE_SELECTOR);
   if (!title) return;
   title.dispatchEvent(
     new PointerEvent("pointerdown", {

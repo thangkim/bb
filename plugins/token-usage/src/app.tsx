@@ -7,6 +7,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  CONTEXT_WINDOW_CARD_SELECTOR,
+  CONTEXT_WINDOW_RING_SELECTOR,
+} from "@thangkim/bb-host-dom";
+import {
   definePluginApp,
   useRealtime,
   useRpc,
@@ -22,8 +26,8 @@ import { exact } from "./format.js";
 import { TurnUsageOverlay, openTurnUsage } from "./turn-usage-popover.js";
 import { totalTokens } from "./usage.js";
 
-const CONTEXT_RING = 'button[aria-label^="Context window"]';
-const CONTEXT_CARD = '[class~="@container/context-window"]';
+const CONTEXT_RING = CONTEXT_WINDOW_RING_SELECTOR;
+const CONTEXT_CARD = CONTEXT_WINDOW_CARD_SELECTOR;
 const CARD_WATCH_MS = 1_000;
 
 function ownContextRing(anchor: HTMLElement): Element | null {

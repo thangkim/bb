@@ -1,3 +1,8 @@
+import {
+  isEditableTarget,
+  SELECTION_MENU_SELECTOR,
+} from "@thangkim/bb-host-dom";
+
 export interface SelectionShortcut {
   key: string;
   label: string;
@@ -10,28 +15,9 @@ export const SELECTION_SHORTCUTS: readonly SelectionShortcut[] = [
 
 export const SHORTCUT_HINT_ATTRIBUTE = "data-bb-selection-menu-shortcut";
 
-export const SELECTION_MENU_SELECTOR =
-  '[data-radix-popper-content-wrapper] > [role="dialog"][data-bb-portaled-overlay][data-state="open"]';
-
 interface ShortcutButton {
   shortcut: SelectionShortcut;
   button: HTMLButtonElement;
-}
-
-export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  if (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  ) {
-    return true;
-  }
-  return (
-    target.closest('[contenteditable]:not([contenteditable="false"])') !== null
-  );
 }
 
 function isBareKeyEvent(event: KeyboardEvent): boolean {
@@ -108,7 +94,7 @@ export function mountSelectionShortcuts(signal: AbortSignal): () => void {
       });
     }
     const next = new Set<HTMLButtonElement>();
-    if (!isEditableKeyboardTarget(focused)) {
+    if (!isEditableTarget(focused)) {
       for (const menu of menus) {
         for (const { shortcut, button } of shortcutButtons(menu)) {
           setHint(button, shortcut.key);
@@ -127,8 +113,8 @@ export function mountSelectionShortcuts(signal: AbortSignal): () => void {
     const key = event.key.toLowerCase();
     if (!SELECTION_SHORTCUTS.some((shortcut) => shortcut.key === key)) return;
     if (
-      isEditableKeyboardTarget(event.target) ||
-      isEditableKeyboardTarget(document.activeElement)
+      isEditableTarget(event.target) ||
+      isEditableTarget(document.activeElement)
     ) {
       return;
     }

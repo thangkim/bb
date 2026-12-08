@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@bb/shared-ui": "workspace:*",
+    "@thangkim/bb-host-dom": "workspace:*",
     "sonner": "^1.7.4"
   },
   "devDependencies": {

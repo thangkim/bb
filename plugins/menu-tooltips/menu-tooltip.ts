@@ -1,4 +1,6 @@
-const MENU_SELECTOR = '[class~="@container/mention-menu"]';
+import { MENTION_MENU_SELECTOR } from "@thangkim/bb-host-dom";
+
+const MENU_SELECTOR = MENTION_MENU_SELECTOR;
 const ROW_SELECTOR = "button[title], button[data-menu-tooltip]";
 const STYLE_ID = "menu-tooltips-style";
 const TOOLTIP_CLASS = "menu-tooltips-tooltip";

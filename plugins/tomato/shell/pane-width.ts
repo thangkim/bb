@@ -1,4 +1,10 @@
 import { useEffect, useRef, type RefObject } from "react";
+import {
+  DIVIDER_HIT_TARGET_SELECTOR,
+  GRID_BOUNDARY_ATTRIBUTE,
+  GRID_ROOT_SELECTOR,
+  PANE_SELECTOR,
+} from "@thangkim/bb-host-dom";
 
 export const PANE_WIDTH_STORAGE_KEY = "bb-tomato:pane-width";
 export const MIN_PANE_WIDTH_PX = 240;
@@ -6,11 +12,7 @@ export const MIN_OTHER_PANES_WIDTH_PX = 240;
 const CELL_ATTRIBUTE = "data-tomato-pane-width";
 const ROW_ATTRIBUTE = "data-tomato-pane-row";
 const STYLE_ID = "bb-tomato-pane-width";
-const PANE_SELECTOR = "[data-split-pane-id]";
-const GRID_ROOT_SELECTOR = "[data-split-resize-grid-root]";
-const DIVIDER_ATTRIBUTE = "data-split-resize-grid-boundary";
-const ROW_DIVIDER_SELECTOR = `:scope > [${DIVIDER_ATTRIBUTE}][aria-orientation="vertical"]`;
-const HIT_TARGET_SELECTOR = "[data-split-divider-hit-target]";
+const ROW_DIVIDER_SELECTOR = `:scope > [${GRID_BOUNDARY_ATTRIBUTE}][aria-orientation="vertical"]`;
 
 export function parsePaneWidth(raw: string | null): number | null {
   if (raw === null) return null;
@@ -39,7 +41,7 @@ function storePaneWidth(width: number): void {
 
 function isRowSplitRoot(root: Element): boolean {
   return [...root.querySelectorAll(ROW_DIVIDER_SELECTOR)].some(
-    (divider) => divider.querySelector(HIT_TARGET_SELECTOR) !== null,
+    (divider) => divider.querySelector(DIVIDER_HIT_TARGET_SELECTOR) !== null,
   );
 }
 
@@ -126,7 +128,7 @@ function measureRow(cell: HTMLElement): RowMeasurement | null {
   [...root.children].forEach((child, index) => {
     if (child === cell || !(child instanceof HTMLElement)) return;
     if (isHidden(child)) return;
-    const grow = child.hasAttribute(DIVIDER_ATTRIBUTE) ? null : cellGrow(child);
+    const grow = child.hasAttribute(GRID_BOUNDARY_ATTRIBUTE) ? null : cellGrow(child);
     if (grow === null) fixedWidth += child.getBoundingClientRect().width;
     else siblings.push({ nthChild: index + 1, grow });
   });
@@ -148,7 +150,7 @@ function liveRowGrows(cell: HTMLElement): RowGrows | null {
 function adjacentDividers(cell: HTMLElement): HTMLElement[] {
   return [cell.previousElementSibling, cell.nextElementSibling].filter(
     (sibling): sibling is HTMLElement =>
-      sibling instanceof HTMLElement && sibling.hasAttribute(DIVIDER_ATTRIBUTE),
+      sibling instanceof HTMLElement && sibling.hasAttribute(GRID_BOUNDARY_ATTRIBUTE),
   );
 }
 

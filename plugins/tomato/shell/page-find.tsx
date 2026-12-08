@@ -10,6 +10,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import {
+  isMac as detectMac,
+  OPEN_MODAL_UNFILTERED_SELECTOR,
+  PANE_FOCUSED_ATTRIBUTE,
+  PANE_SELECTOR,
+} from "@thangkim/bb-host-dom";
+import {
   clearPageFindHighlights,
   findTextMatches,
   paintPageFindHighlights,
@@ -31,10 +37,6 @@ interface BarPosition {
 interface FindSession {
   request: number;
   restoreFocus: HTMLElement | null;
-}
-
-function isMacPlatform(platform: string): boolean {
-  return /Mac|iPhone|iPad|iPod/u.test(platform);
 }
 
 function hasModifier(
@@ -74,11 +76,7 @@ function isInsideFindBar(element: Element | null): boolean {
 }
 
 function hasOpenModal(doc: Document): boolean {
-  return (
-    doc.querySelector(
-      '[aria-modal="true"]:not([inert]), [role="dialog"][data-state="open"]',
-    ) !== null
-  );
+  return doc.querySelector(OPEN_MODAL_UNFILTERED_SELECTOR) !== null;
 }
 
 export function ownsFindShortcut(
@@ -92,8 +90,8 @@ export function ownsFindShortcut(
     target === root.ownerDocument.body ||
     target === root.ownerDocument.documentElement;
   if (!idle) return false;
-  const pane = root.closest("[data-split-pane-id]");
-  return pane === null || pane.getAttribute("data-focused") === "true";
+  const pane = root.closest(PANE_SELECTOR);
+  return pane === null || pane.getAttribute(PANE_FOCUSED_ATTRIBUTE) === "true";
 }
 
 function selectedQuery(root: HTMLElement): string {
@@ -161,7 +159,7 @@ function PageFindBar({
   const [matches, setMatches] = useState<readonly Range[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const position = useBarPosition(anchor);
-  const isMac = isMacPlatform(navigator.platform);
+  const isMac = detectMac();
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -337,7 +335,7 @@ export function PageFind({ rootRef, anchorRef }: PageFindProps) {
   }, []);
 
   useEffect(() => {
-    const isMac = isMacPlatform(navigator.platform);
+    const isMac = detectMac();
     const onKeyDown = (event: KeyboardEvent) => {
       const root = rootRef.current;
       if (root === null || event.defaultPrevented || event.isComposing) return;

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
-import { COMPOSER_SHELL_SELECTOR, keepComposerFooterVisible } from "./footer.js";
+import { COMPOSER_SHELL_SELECTOR } from "@thangkim/bb-host-dom";
+import { keepComposerFooterVisible } from "./footer.js";
 
 function ComposerFooterPin() {
   const markerRef = useRef<HTMLSpanElement>(null);

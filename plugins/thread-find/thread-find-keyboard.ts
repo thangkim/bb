@@ -1,14 +1,14 @@
 import { useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { isMac as isMacPlatform } from "@thangkim/bb-host-dom";
 import {
   isFindAgainShortcut,
-  isMacPlatform,
   resolveFindShortcutTarget,
 } from "./thread-find-dom.js";
 import { openThreadFind, refocusThreadFind } from "./thread-find-store.js";
 
 export function useFindShortcut(): void {
   useEffect(() => {
-    const isMac = isMacPlatform(navigator.platform);
+    const isMac = isMacPlatform();
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = resolveFindShortcutTarget(event, document, isMac);
       if (target === null) return;

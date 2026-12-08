@@ -1,9 +1,12 @@
 import type { PluginSidebarSplitLayout } from "@get-bb/plugin-sdk/app";
 import {
   CLOSE_PANE_BUTTON_SELECTOR,
+  ICON_ROOT_SELECTOR,
+  MENU_ITEM_SELECTOR,
   PANE_ACTIONS_SELECTOR,
+  PANE_ARRANGEMENT_MENU_SELECTOR,
   PANE_SELECTOR,
-} from "../host-dom";
+} from "@thangkim/bb-host-dom";
 
 export type PaneSide = "left" | "right" | "top" | "bottom";
 export type MenuItemKind = "full-screen" | "close" | PaneSide;
@@ -25,9 +28,7 @@ export const MOVE_ACTIONS: ReadonlyArray<{
 export const ARRANGEMENT_BUTTON_SELECTOR =
   `${PANE_ACTIONS_SELECTOR} > button[aria-pressed]`;
 export const CLOSE_BUTTON_SELECTOR = `${PANE_ACTIONS_SELECTOR} > ${CLOSE_PANE_BUTTON_SELECTOR}`;
-export const ARRANGEMENT_MENU_SELECTOR =
-  '[role="menu"][aria-label="Pane arrangement"]';
-const MENU_ITEM_SELECTOR = '[role="menuitem"]';
+export const ARRANGEMENT_MENU_SELECTOR = PANE_ARRANGEMENT_MENU_SELECTOR;
 export const DECORATED_ATTRIBUTE = "data-pane-arrangement-menu";
 const SHORTCUT_ATTRIBUTE = "data-pane-arrangement-shortcut";
 
@@ -117,8 +118,10 @@ function relabel(item: HTMLElement, label: string): void {
 }
 
 function swapIcon(item: HTMLElement, button: HTMLButtonElement): void {
-  const current = item.querySelector<HTMLElement>(":scope > [data-icon-root]");
-  const source = button.querySelector<HTMLElement>("[data-icon-root]");
+  const current = item.querySelector<HTMLElement>(
+    `:scope > ${ICON_ROOT_SELECTOR}`,
+  );
+  const source = button.querySelector<HTMLElement>(ICON_ROOT_SELECTOR);
   if (current === null || source === null) return;
   if (current.dataset.icon === source.dataset.icon) return;
   const replacement = source.cloneNode(true);
@@ -239,7 +242,7 @@ export async function moveViaArrangementMenu(
   const target = await waitForElement(
     () =>
       document.querySelector<HTMLElement>(
-        `${ARRANGEMENT_MENU_SELECTOR} [role="menuitem"][aria-label="${label}"]`,
+        `${ARRANGEMENT_MENU_SELECTOR} ${MENU_ITEM_SELECTOR}[aria-label="${label}"]`,
       ),
     timeoutMs,
   );

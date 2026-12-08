@@ -16,8 +16,8 @@ import {
   sameFocusedDiff,
   type FocusedDiffResult,
 } from "./diff.js";
+import { COMPOSER_SHELL_SELECTOR } from "@thangkim/bb-host-dom";
 import {
-  COMPOSER_SHELL_SELECTOR,
   FOCUSED_DIFF_REFRESH_EVENT,
   fileName,
   readChangedFileClickPath,

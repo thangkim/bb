@@ -1,8 +1,4 @@
-export const BROWSER_ROOT_SELECTOR = "[data-app-browser]";
-export const ADDRESS_INPUT_SELECTOR =
-  'input[aria-label^="Address and search bar"]';
-export const NEW_TAB_INPUT_SELECTOR =
-  '[data-panel-new-tab-page] input[role="combobox"]';
+import { ADDRESS_INPUT_SELECTOR } from "@thangkim/bb-host-dom";
 
 export function browserContentArea(root: Element): HTMLElement | null {
   const content = root.lastElementChild;

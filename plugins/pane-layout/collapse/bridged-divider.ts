@@ -1,10 +1,10 @@
 import {
-  GRID_DIVIDER_ATTRIBUTE,
+  DIVIDER_HIT_TARGET_SELECTOR as HIT_TARGET_SELECTOR,
+  GRID_BOUNDARY_ATTRIBUTE as GRID_DIVIDER_ATTRIBUTE,
   GRID_ROOT_SELECTOR,
-  RAIL_ATTRIBUTE,
-} from "./collapsed-panes";
+} from "@thangkim/bb-host-dom";
+import { RAIL_ATTRIBUTE } from "./collapsed-panes";
 
-const HIT_TARGET_SELECTOR = "[data-split-divider-hit-target]";
 const MIN_PAIR_FRACTION = 0.15;
 const MAX_PAIR_FRACTION = 0.85;
 

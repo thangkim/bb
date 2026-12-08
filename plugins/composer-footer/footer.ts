@@ -1,6 +1,9 @@
-export const COMPOSER_SHELL_SELECTOR = "[data-promptbox-shell]";
-const COMPOSER_SELECTOR = "[data-follow-up-composer]";
-export const FOOTER_VISIBLE_ATTRIBUTE = "data-follow-up-composer-footer-visible";
+import {
+  FOLLOW_UP_COMPOSER_SELECTOR as COMPOSER_SELECTOR,
+  FOLLOW_UP_FOOTER_VISIBLE_ATTRIBUTE as FOOTER_VISIBLE_ATTRIBUTE,
+} from "@thangkim/bb-host-dom";
+
+export { FOOTER_VISIBLE_ATTRIBUTE };
 
 function pinFooter(composer: Element) {
   if (!composer.hasAttribute(FOOTER_VISIBLE_ATTRIBUTE)) {

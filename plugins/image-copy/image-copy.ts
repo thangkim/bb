@@ -1,7 +1,8 @@
 import { toast } from "sonner";
-
-export const LIGHTBOX_CLOSE_BUTTON_SELECTOR =
-  'button[aria-label="Close image preview"]';
+import {
+  IMAGE_LIGHTBOX_CLOSE_BUTTON_SELECTOR,
+  isEditableTarget,
+} from "@thangkim/bb-host-dom";
 
 interface OpenLightbox {
   image: HTMLImageElement;
@@ -10,7 +11,7 @@ interface OpenLightbox {
 
 export function findOpenLightbox(): OpenLightbox | null {
   const closeButtons = document.querySelectorAll<HTMLButtonElement>(
-    LIGHTBOX_CLOSE_BUTTON_SELECTOR,
+    IMAGE_LIGHTBOX_CLOSE_BUTTON_SELECTOR,
   );
   for (let index = closeButtons.length - 1; index >= 0; index -= 1) {
     const closeButton = closeButtons[index]!;
@@ -29,22 +30,6 @@ export function findOpenLightbox(): OpenLightbox | null {
     return { image, closeButton };
   }
   return null;
-}
-
-function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  if (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  ) {
-    return true;
-  }
-  return (
-    target.closest('[contenteditable]:not([contenteditable="false"])') !== null
-  );
 }
 
 function isCopyShortcut(event: KeyboardEvent): boolean {
@@ -136,7 +121,7 @@ export function mountImageCopy(signal: AbortSignal): () => void {
   if (signal.aborted) return () => {};
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!isCopyShortcut(event) || isEditableKeyboardTarget(event.target)) {
+    if (!isCopyShortcut(event) || isEditableTarget(event.target)) {
       return;
     }
     if (hasTextSelection()) return;

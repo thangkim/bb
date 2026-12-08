@@ -1,7 +1,13 @@
+import {
+  DESKTOP_SIDEBAR_TRIGGER_SELECTOR,
+  SIDEBAR_TRIGGER_OVERLAY_SELECTOR,
+  TITLE_BAR_SELECTOR,
+} from "@thangkim/bb-host-dom";
+
 export const CHROME_OBSTACLE_SELECTOR = [
-  '[data-testid="app-window-title-bar"] > *',
-  '[data-testid="app-desktop-sidebar-trigger"]',
-  '[data-testid="app-sidebar-trigger-overlay"]',
+  `${TITLE_BAR_SELECTOR} > *`,
+  DESKTOP_SIDEBAR_TRIGGER_SELECTOR,
+  SIDEBAR_TRIGGER_OVERLAY_SELECTOR,
 ].join(", ");
 
 export const BASE_BAR_INSET = 8;

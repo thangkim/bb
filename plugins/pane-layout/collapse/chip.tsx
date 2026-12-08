@@ -9,7 +9,7 @@ import {
   PopoverTrigger,
 } from "@bb/shared-ui/popover";
 import { cn } from "@bb/shared-ui/lib/utils";
-import { CLOSE_PANE_BUTTON_SELECTOR } from "../host-dom";
+import { CLOSE_PANE_BUTTON_SELECTOR } from "@thangkim/bb-host-dom";
 import {
   usePaneLinkedWork,
   type LinkedWorkPriority,

@@ -1,18 +1,12 @@
-export const RIGHT_PANEL_TOOLBAR_SELECTOR =
-  '[role="toolbar"][aria-label="Right panel views"]';
-
-export const OPEN_MODAL_SELECTOR = [
-  '[aria-modal="true"]:not([inert]):not([inert] *):not([data-state="closed"])',
-  '[role="dialog"][data-state="open"]:not([inert]):not([inert] *)',
-].join(", ");
+import {
+  isMac as isMacPlatform,
+  OPEN_MODAL_SELECTOR,
+  RIGHT_PANEL_TOOLBAR_SELECTOR,
+} from "@thangkim/bb-host-dom";
 
 export const FOCUS_SETTLE_MS = 600;
 
 export const PANE_CLOSE_SHORTCUT = { key: "X", code: "KeyX" } as const;
-
-export function isMacPlatform(): boolean {
-  return /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-}
 
 function hasModifiers(
   event: KeyboardEvent,

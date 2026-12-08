@@ -26,7 +26,8 @@
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*"
+    "@bb/shared-ui": "workspace:*",
+    "@thangkim/bb-host-dom": "workspace:*"
   },
   "devDependencies": {
     "@bb/plugin-build": "workspace:*",

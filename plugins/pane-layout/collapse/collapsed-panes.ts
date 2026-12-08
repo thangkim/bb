@@ -1,5 +1,9 @@
 import type { PluginSidebarSplitLayout } from "@get-bb/plugin-sdk/app";
-import { PANE_SELECTOR } from "../host-dom";
+import {
+  GRID_ROOT_SELECTOR,
+  PANE_MAXIMIZED_SELECTOR,
+  PANE_SELECTOR,
+} from "@thangkim/bb-host-dom";
 
 type Pane = PluginSidebarSplitLayout["panes"][number];
 
@@ -11,8 +15,6 @@ export const ROOT_ATTRIBUTE = "data-pane-collapse-root";
 export const RAIL_ATTRIBUTE = "data-pane-collapse-rail";
 export const BAR_ATTRIBUTE = "data-pane-collapse-bar";
 export const BAR_HOST_ATTRIBUTE = "data-pane-collapse-bar-host";
-export const GRID_ROOT_SELECTOR = "[data-split-resize-grid-root]";
-export const GRID_DIVIDER_ATTRIBUTE = "data-split-resize-grid-boundary";
 
 export type CollapsedPaneDisplay = "strip" | "hidden";
 
@@ -222,7 +224,7 @@ export function collapsedLayoutCss(
   display: CollapsedPaneDisplay,
 ): string {
   const rules = [
-    `${PANE_SELECTOR}[data-maximized] > [${STRIP_ATTRIBUTE}] { display: none !important; }`,
+    `${PANE_SELECTOR}${PANE_MAXIMIZED_SELECTOR} > [${STRIP_ATTRIBUTE}] { display: none !important; }`,
   ];
   for (const grid of grids) {
     const root = `[${ROOT_ATTRIBUTE}="${grid.rootId}"]`;
@@ -234,7 +236,7 @@ export function collapsedLayoutCss(
         rules.push(
           display === "strip"
             ? `${root.repeat(3)}${child} { flex: 0 0 ${COLLAPSED_PANE_SIZE_PX}px !important; }`
-            : `${root.repeat(3)}${child}:not(:has([data-maximized])) { display: none !important; }`,
+            : `${root.repeat(3)}${child}:not(:has(${PANE_MAXIMIZED_SELECTOR})) { display: none !important; }`,
         );
       } else if (!cell.pinned && total > 0) {
         rules.push(

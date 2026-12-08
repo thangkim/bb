@@ -22,7 +22,7 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { subscribeBodyMutations } from "../body-mutations";
-import { PANE_SELECTOR, TITLE_BAR_SELECTOR } from "../host-dom";
+import { PANE_SELECTOR, TITLE_BAR_SELECTOR } from "@thangkim/bb-host-dom";
 import {
   BAR_ATTRIBUTE,
   BAR_HOST_ATTRIBUTE,

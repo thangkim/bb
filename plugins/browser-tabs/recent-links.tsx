@@ -5,7 +5,8 @@ import {
   useBbNavigate,
   type ExperimentalPluginBrowserToolbarActionProps,
 } from "@get-bb/plugin-sdk/app";
-import { BROWSER_ROOT_SELECTOR, browserContentArea } from "./host-dom.js";
+import { BROWSER_ROOT_SELECTOR } from "@thangkim/bb-host-dom";
+import { browserContentArea } from "./host-dom.js";
 import {
   formatVisitedAt,
   linkHost,

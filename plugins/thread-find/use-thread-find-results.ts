@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBbContext, useSdk } from "@get-bb/plugin-sdk/app";
 import {
-  THREAD_FIND_IGNORED_SELECTOR,
-  THREAD_FIND_SEARCH_ROOT_SELECTOR,
+  SCROLL_FOOTER_OR_OVERLAY_SELECTOR,
+  SURFACE_TONE_ATTRIBUTE,
+  TIMELINE_ROW_LIST_SELECTOR,
+} from "@thangkim/bb-host-dom";
+import {
   findVerticalScroller,
   isRangeBelowViewTop,
   lastRowPositionAboveViewBottom,
@@ -41,7 +44,7 @@ export const THREAD_FIND_RESEARCH_DELAY_MS = 150;
 export const THREAD_FIND_INDEX_REFRESH_INTERVAL_MS = 5_000;
 
 function isIgnoredElement(element: Element): boolean {
-  return element.closest(THREAD_FIND_IGNORED_SELECTOR) !== null;
+  return element.closest(SCROLL_FOOTER_OR_OVERLAY_SELECTOR) !== null;
 }
 
 function isIgnoredMutation(record: MutationRecord): boolean {
@@ -64,7 +67,7 @@ interface SearchSnapshot {
 }
 
 function isSideSurface(threadWindow: HTMLElement): boolean {
-  return threadWindow.hasAttribute("data-surface-tone");
+  return threadWindow.hasAttribute(SURFACE_TONE_ATTRIBUTE);
 }
 
 interface ThreadTextIndexState {
@@ -164,7 +167,7 @@ export function useThreadFindResults(
       closeThreadFind();
       return;
     }
-    const list = threadWindow.querySelector(THREAD_FIND_SEARCH_ROOT_SELECTOR);
+    const list = threadWindow.querySelector(TIMELINE_ROW_LIST_SELECTOR);
     const ranges =
       list === null ? [] : findTextMatches(list, query, isIgnoredElement);
     const rows = list === null ? [] : listTopLevelRows(list);

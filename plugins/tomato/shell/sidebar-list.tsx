@@ -1,6 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PluginThreadListProps } from "@get-bb/plugin-sdk/app";
+import {
+  SIDEBAR_BODY_SELECTOR,
+  SIDEBAR_HEADER_SLOT_SELECTOR,
+  SIDEBAR_TOP_RESERVE_ROW_SELECTOR,
+} from "@thangkim/bb-host-dom";
 import { useProjects } from "./data.js";
 import { TasksRefreshProvider } from "./refresh.js";
 import {
@@ -32,8 +37,8 @@ function resolveSidebarRoute(route: TasksRoute): ResolvedTasksRoute {
 const LIST_ROOT_ATTRIBUTE = "data-tomato-sidebar-list";
 
 const SIDEBAR_CHROME_CSS = [
-  '[data-testid="sidebar-header-slot"], [data-sidebar-header-slot] { display: none !important; }',
-  `[data-testid="app-sidebar-body"] > div:has([${LIST_ROOT_ATTRIBUTE}]) { overflow: hidden !important; scrollbar-gutter: auto !important; }`,
+  `${SIDEBAR_HEADER_SLOT_SELECTOR} { display: none !important; }`,
+  `${SIDEBAR_BODY_SELECTOR} > div:has([${LIST_ROOT_ATTRIBUTE}]) { overflow: hidden !important; scrollbar-gutter: auto !important; }`,
 ].join("\n");
 
 function useHiddenSidebarHeaderSlot(): void {
@@ -45,12 +50,13 @@ function useHiddenSidebarHeaderSlot(): void {
   }, []);
 }
 
-const TOP_ROW_SELECTOR = '[data-testid="app-sidebar-top-reserve-row"]';
 
 function useTopRowHost(): HTMLElement | null {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    const row = document.querySelector<HTMLElement>(TOP_ROW_SELECTOR);
+    const row = document.querySelector<HTMLElement>(
+      SIDEBAR_TOP_RESERVE_ROW_SELECTOR,
+    );
     if (row === null) return;
     const element = document.createElement("div");
     element.className = "flex h-full min-w-0 flex-1 items-center";

@@ -1,4 +1,5 @@
-import { depthOfCommonAncestor, NEW_TAB_INPUT_SELECTOR } from "./host-dom.js";
+import { NEW_TAB_INPUT_SELECTOR } from "@thangkim/bb-host-dom";
+import { depthOfCommonAncestor } from "./host-dom.js";
 import { parseTypedUrl } from "./url.js";
 
 export interface UrlOpener {

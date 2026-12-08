@@ -1,8 +1,7 @@
-export const COMPOSER_SHELL_SELECTOR = "[data-promptbox-shell]";
+import { CHANGED_FILE_BUTTON_SELECTOR } from "@thangkim/bb-host-dom";
+
 export const FOCUSED_DIFF_REFRESH_EVENT = "bb-plugin-focused-diff:refresh";
 
-const CHANGED_FILE_BUTTON_SELECTOR =
-  '#thread-prompt-banner-git-body button[aria-label^="Open "]';
 const OPEN_LABEL_PREFIX = "Open ";
 const PREVIEW_STATUS_LABELS = new Set(["A", "A?", "D"]);
 

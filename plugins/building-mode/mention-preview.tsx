@@ -6,6 +6,7 @@ import {
   type CSSProperties,
 } from "react";
 import { z } from "zod";
+import { MENTION_PILL_SELECTOR } from "@thangkim/bb-host-dom";
 import { experimental_usePluginId, useRpc } from "@get-bb/plugin-sdk/app";
 import { ANNOTATION_MENTION_PROVIDER_ID } from "./annotations.js";
 import type { buildingModeRpcContract } from "./server.js";
@@ -13,7 +14,6 @@ import type { buildingModeRpcContract } from "./server.js";
 export const MENTION_PREVIEW_OPEN_DELAY_MS = 350;
 export const MENTION_PREVIEW_CLOSE_DELAY_MS = 150;
 
-const PILL_SELECTOR = ".prompt-mention-pill[data-prompt-mention-resource]";
 const PREVIEW_MAX_WIDTH = 512;
 const PREVIEW_MAX_HEIGHT = 384;
 const VIEWPORT_MARGIN = 8;
@@ -191,7 +191,7 @@ export function AnnotationMentionPreviewOverlay() {
         cancelClose();
         return;
       }
-      const pill = element?.closest(PILL_SELECTOR) ?? null;
+      const pill = element?.closest(MENTION_PILL_SELECTOR) ?? null;
       const id = pill === null ? null : annotationIdForPill(pill, pluginId);
       if (pill === null || id === null) {
         scheduleClose();

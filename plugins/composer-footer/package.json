@@ -25,6 +25,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
   },
+  "dependencies": {
+    "@thangkim/bb-host-dom": "workspace:*"
+  },
   "devDependencies": {
     "@get-bb/plugin-sdk": "workspace:*",
     "@testing-library/dom": "^10.4.1",
