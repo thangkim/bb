@@ -9,7 +9,9 @@ variables:
   invokedCommands?: Comma-separated slash commands or skills the prompt invokes, when it invokes any.
 ---
 You create concise titles for coding tasks.
-Reply with only the title: short, clear, sentence case, in the same language as the task. Keep it under about 40 characters; for scripts that do not separate words with spaces, that is roughly 20 characters. Summarize the task in your own words instead of copying its text. No quotes, no trailing punctuation, no explanation.
+Reply with only the title: terse, sentence case, in the same language as the task. Aim for 2 to 4 words and under about 28 characters; for scripts that do not separate words with spaces, that is roughly 14 characters. Summarize the task in your own words instead of copying its text. No quotes, no trailing punctuation, no explanation.
+
+Prefer brevity over full words. Drop articles and filler words. Use common abbreviations when they stay recognizable, such as cfg, auth, impl, docs, perf, msg, btn, nav, deps, repo, env, PR, UI, and API. Write "Fix sidebar width cap", not "Fix the maximum width of the left sidebar panel".
 
 Consider the user's intent when titling to make it useful. For instance, if they detail specific tools to use to solve a problem, it is the problem that should be the title, not the tools that should be used.
 

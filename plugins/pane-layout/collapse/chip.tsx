@@ -213,7 +213,7 @@ export function MinimizedChip({
           ) : (
             <LinkedWorkLabel
               work={work}
-              className="max-w-[50%] shrink-0 border-l border-border pl-1.5"
+              className="max-w-[50%] shrink-0"
             />
           )}
         </button>

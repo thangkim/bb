@@ -165,7 +165,7 @@ export function ProjectRow({
             event.dataTransfer.setData(PROJECT_DRAG_TYPE, project.id);
             event.dataTransfer.effectAllowed = "move";
           }}
-          className="pb-3 pl-3.5 pr-1.5 pt-2"
+          className="pb-3 pl-3.5 pr-0.5 pt-2"
           expanded={expanded}
           expandLabel={`${expanded ? "Collapse" : "Expand"} ${project.name}`}
           onToggleExpand={() => toggleProjectExpanded(project.id)}
