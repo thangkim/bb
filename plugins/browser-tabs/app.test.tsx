@@ -61,7 +61,7 @@ function press(
 }
 
 async function mount(): Promise<void> {
-  mounted = await mountPluginContentScripts(app, { pluginId: "new-tab-url" });
+  mounted = await mountPluginContentScripts(app, { pluginId: "browser-tabs" });
 }
 
 describe("new tab URL", () => {

@@ -1,25 +1,9 @@
+import { depthOfCommonAncestor, NEW_TAB_INPUT_SELECTOR } from "./host-dom.js";
 import { parseTypedUrl } from "./url.js";
-
-export const NEW_TAB_INPUT_SELECTOR =
-  '[data-panel-new-tab-page] input[role="combobox"]';
 
 export interface UrlOpener {
   marker: Element;
   open: (url: string) => boolean;
-}
-
-export function depthOfCommonAncestor(a: Node, b: Node): number {
-  const ancestors = new Set<Node>();
-  for (let node: Node | null = a; node !== null; node = node.parentNode) {
-    ancestors.add(node);
-  }
-  for (let node: Node | null = b; node !== null; node = node.parentNode) {
-    if (!ancestors.has(node)) continue;
-    let depth = 0;
-    for (let up = node.parentNode; up !== null; up = up.parentNode) depth += 1;
-    return depth;
-  }
-  return -1;
 }
 
 export function pickOpener(

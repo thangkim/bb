@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-new-tab-url",
+  "name": "bb-plugin-browser-tabs",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Paste a link into the side panel's new-tab search and press Enter to open it in the browser.",
+  "description": "Shows your 8 most recently visited links in an empty Browser tab, and opens a link pasted into the side panel's new-tab search when you press Enter.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.4.102"
   },
   "bb": {
-    "name": "New tab URL",
-    "description": "Paste a link into the side panel's new-tab search and press Enter to open it in the browser.",
+    "name": "Browser tabs",
+    "description": "Shows your 8 most recently visited links in an empty Browser tab, and opens a link pasted into the side panel's new-tab search when you press Enter.",
     "branding": {
       "icon": "Globe"
     },

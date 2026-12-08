@@ -1,45 +1,19 @@
+import {
+  readBrowserHistories,
+  type BrowserHistoryEntry,
+} from "./host-storage.js";
+
 export const RECENT_LINK_LIMIT = 8;
-const BROWSER_HISTORY_KEY = /^bb\.thread\.browserHistory-.+-1$/;
 
-export interface RecentLink {
-  url: string;
-  title: string | null;
-  visitedAt: number;
-}
-
-function parseEntry(value: unknown): RecentLink | null {
-  if (typeof value !== "object" || value === null) return null;
-  const { url, title, visitedAt } = value as Record<string, unknown>;
-  if (typeof url !== "string" || url.length === 0) return null;
-  if (typeof visitedAt !== "number" || !Number.isFinite(visitedAt)) return null;
-  const trimmedTitle = typeof title === "string" ? title.trim() : "";
-  return {
-    url,
-    title: trimmedTitle.length > 0 ? trimmedTitle : null,
-    visitedAt,
-  };
-}
-
-function parseHistory(raw: string | null): RecentLink[] {
-  if (raw === null) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((value) => parseEntry(value) ?? []);
-  } catch {
-    return [];
-  }
-}
+export type RecentLink = BrowserHistoryEntry;
 
 export function readRecentLinks(
   storage: Storage,
   limit: number = RECENT_LINK_LIMIT,
 ): RecentLink[] {
   const byUrl = new Map<string, RecentLink>();
-  for (let index = 0; index < storage.length; index += 1) {
-    const key = storage.key(index);
-    if (key === null || !BROWSER_HISTORY_KEY.test(key)) continue;
-    for (const entry of parseHistory(storage.getItem(key))) {
+  for (const history of readBrowserHistories(storage)) {
+    for (const entry of history) {
       const existing = byUrl.get(entry.url);
       if (existing === undefined || entry.visitedAt > existing.visitedAt) {
         byUrl.set(entry.url, {

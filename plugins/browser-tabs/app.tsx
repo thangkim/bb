@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { definePluginApp, useBbNavigate } from "@get-bb/plugin-sdk/app";
+import { BrowserRecentLinks } from "./recent-links.js";
 import { pickOpener, readNewTabUrlEnter, type UrlOpener } from "./intercept.js";
 
 const openers = new Set<UrlOpener>();
@@ -41,6 +42,11 @@ export function NewTabUrlOpener() {
 }
 
 export default definePluginApp((app) => {
+  app.slots.experimental_browserToolbarAction({
+    id: "recent-links",
+    title: "Recent links",
+    component: BrowserRecentLinks,
+  });
   app.contentScripts.register({
     id: "new-tab-url",
     mount: ({ signal }) => mountNewTabUrl(signal),

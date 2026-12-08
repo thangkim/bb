@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  definePluginApp,
+  experimental_Icon as Icon,
+  useBbNavigate,
   type ExperimentalPluginBrowserToolbarActionProps,
 } from "@get-bb/plugin-sdk/app";
-import { Icon } from "@bb/shared-ui/icon";
-import {
-  BROWSER_ROOT_SELECTOR,
-  browserContentArea,
-  navigateBrowserTab,
-} from "./browser-dom.js";
+import { BROWSER_ROOT_SELECTOR, browserContentArea } from "./host-dom.js";
 import {
   formatVisitedAt,
   linkHost,
@@ -17,12 +13,12 @@ import {
   type RecentLink,
 } from "./recents.js";
 
-const PLUGIN_ID = "browser-recents";
+const PLUGIN_ID = "browser-tabs";
 
 interface RecentLinksListProps {
   links: readonly RecentLink[];
   now: number;
-  onOpen: (url: string) => void;
+  onOpen: (url: string) => boolean;
 }
 
 function RecentLinksList({ links, now, onOpen }: RecentLinksListProps) {
@@ -44,7 +40,7 @@ function RecentLinksList({ links, now, onOpen }: RecentLinksListProps) {
                 <button
                   type="button"
                   title={link.url}
-                  onClick={() => onOpen(link.url)}
+                  onClick={() => void onOpen(link.url)}
                   className="flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-1.5 text-left text-xs hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:pointer-coarse:text-sm"
                 >
                   <Icon
@@ -82,6 +78,7 @@ export function BrowserRecentLinks({
     links: readonly RecentLink[];
     now: number;
   }>({ links: [], now: 0 });
+  const { openUrl } = useBbNavigate();
   const isEmpty = url.length === 0;
 
   useEffect(() => {
@@ -109,7 +106,7 @@ export function BrowserRecentLinks({
             <RecentLinksList
               links={recent.links}
               now={recent.now}
-              onOpen={(next) => void navigateBrowserTab(root, next)}
+              onOpen={openUrl}
             />,
             content,
           )
@@ -117,11 +114,3 @@ export function BrowserRecentLinks({
     </>
   );
 }
-
-export default definePluginApp((app) => {
-  app.slots.experimental_browserToolbarAction({
-    id: "recent-links",
-    title: "Recent links",
-    component: BrowserRecentLinks,
-  });
-});

@@ -3,7 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     silent: "passed-only",
-    name: "bb-plugin-browser-recents",
+    setupFiles: ["./test-setup.ts"],
+    name: "bb-plugin-browser-tabs",
     include: ["**/*.test.ts", "**/*.test.tsx"],
     exclude: ["dist/**", "node_modules/**"],
   },
