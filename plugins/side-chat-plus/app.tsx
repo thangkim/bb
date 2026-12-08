@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Icon } from "@/components/ui/icon";
 import {
   definePluginApp,
+  experimental_Icon as Icon,
   Markdown,
   ThreadChat,
   useBbNavigate,

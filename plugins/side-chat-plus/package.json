@@ -18,8 +18,7 @@
     "app": "./app.tsx",
     "skills": [
       "skills"
-    ],
-    "host": "./host.ts"
+    ]
   },
   "keywords": [
     "bb-plugin"
@@ -30,7 +29,6 @@
     "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
   },
   "dependencies": {
-    "@bb/shared-ui": "workspace:*",
     "zod": "^4.3.6"
   },
   "devDependencies": {
