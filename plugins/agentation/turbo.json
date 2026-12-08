@@ -1,0 +1,30 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "generate:runtime": {
+      "dependsOn": [],
+      "inputs": [
+        "scripts/generate-runtime.mjs",
+        "runtime-entry.ts",
+        "package.json"
+      ],
+      "outputs": ["react-runtime.generated.ts"]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "generate:runtime",
+        "@get-bb/plugin-sdk#build:types",
+        "topo"
+      ]
+    },
+    "test": {
+      "dependsOn": ["generate:runtime", "@get-bb/plugin-sdk#build", "topo"]
+    },
+    "build": {
+      "dependsOn": ["generate:runtime", "topo"]
+    },
+    "prepare:bundled": {
+      "dependsOn": ["generate:runtime", "topo", "^build"]
+    }
+  }
+}
