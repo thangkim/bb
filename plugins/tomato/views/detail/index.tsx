@@ -187,7 +187,7 @@ function TaskDetail({ task }: { task: Task }) {
   };
 
   useEffect(() => {
-    return () => saverRef.current?.flush(task.id);
+    return () => saverRef.current?.flush();
   }, [task.id]);
 
   const uploadForTask = async (file: File) => {

@@ -67,7 +67,10 @@ async function buildSearchRoots(home: string): Promise<string[]> {
     ...(uid === null ? [] : [`/tmp/claude-${uid}`]),
     path.join(home, ".claude", "plugins", "marketplaces"),
   ];
-  const roots = [home, path.join(home, ".claude"), path.join(home, ".claude", "skills")];
+  const roots = [
+    path.join(home, ".claude"),
+    path.join(home, ".claude", "skills"),
+  ];
   for (const container of containers) {
     const level1 = await childDirectories(container);
     roots.push(...level1);
@@ -76,7 +79,9 @@ async function buildSearchRoots(home: string): Promise<string[]> {
   return roots;
 }
 
-async function modifiedAtMsOfFile(absolutePath: string): Promise<number | null> {
+async function modifiedAtMsOfFile(
+  absolutePath: string,
+): Promise<number | null> {
   try {
     const info = await stat(absolutePath);
     return info.isFile() ? info.mtimeMs : null;
@@ -134,7 +139,7 @@ export default async function plugin(bb: BbPluginApi) {
 
       const file = await bb.sdk.files.read({
         path: picked.chosen.absolutePath,
-        rootPath: path.dirname(picked.chosen.absolutePath),
+        rootPath: picked.chosen.root,
         ...(environment.hostId ? { hostId: environment.hostId } : {}),
       });
       if (file.contentEncoding !== "utf8") {

@@ -9,41 +9,56 @@ export interface CandidateInput {
 
 export interface Candidate {
   absolutePath: string;
+  root: string;
   inWorkspace: boolean;
+}
+
+function isInside(root: string, target: string): boolean {
+  const relative = path.posix.relative(root, target);
+  return (
+    relative === "" ||
+    (relative !== ".." &&
+      !relative.startsWith("../") &&
+      !path.posix.isAbsolute(relative))
+  );
 }
 
 export function candidatePaths(input: CandidateInput): Candidate[] {
   const raw = input.path.trim();
   if (raw === "") return [];
-  if (raw === "~" || raw.startsWith("~/")) {
-    return [
-      {
-        absolutePath: path.posix.join(input.home, raw.slice(1)),
-        inWorkspace: false,
-      },
-    ];
-  }
-  if (path.posix.isAbsolute(raw)) {
-    return [{ absolutePath: path.posix.normalize(raw), inWorkspace: false }];
+  const roots = [
+    { root: path.posix.normalize(input.workspaceRoot), inWorkspace: true },
+    ...input.searchRoots.map((root) => ({
+      root: path.posix.normalize(root),
+      inWorkspace: false,
+    })),
+  ];
+  const isHome = raw === "~" || raw.startsWith("~/");
+  if (isHome || path.posix.isAbsolute(raw)) {
+    const absolutePath = path.posix.normalize(
+      isHome ? path.posix.join(input.home, raw.slice(1)) : raw,
+    );
+    const containing = roots
+      .filter(({ root }) => isInside(root, absolutePath))
+      .sort((a, b) => b.root.length - a.root.length)[0];
+    if (containing === undefined) return [];
+    return [{ absolutePath, ...containing }];
   }
   const relative = raw.replace(/^(\.\/)+/u, "");
   const seen = new Set<string>();
   const candidates: Candidate[] = [];
-  const roots = [
-    { root: input.workspaceRoot, inWorkspace: true },
-    ...input.searchRoots.map((root) => ({ root, inWorkspace: false })),
-  ];
   for (const { root, inWorkspace } of roots) {
     const absolutePath = path.posix.join(root, relative);
-    if (seen.has(absolutePath)) continue;
+    if (!isInside(root, absolutePath) || seen.has(absolutePath)) continue;
     seen.add(absolutePath);
-    candidates.push({ absolutePath, inWorkspace });
+    candidates.push({ absolutePath, root, inWorkspace });
   }
   return candidates;
 }
 
 export interface Hit {
   absolutePath: string;
+  root: string;
   inWorkspace: boolean;
   modifiedAtMs: number;
 }

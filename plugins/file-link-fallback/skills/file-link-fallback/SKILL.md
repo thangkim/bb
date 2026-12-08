@@ -14,11 +14,11 @@ read-only.
 
 ## Lookup order
 
-1. `~` or `~/...`: expanded to the home directory.
-2. An absolute path: used as is.
+1. `~` or `~/...`: expanded to the home directory, then accepted only inside the workspace or a search root.
+2. An absolute path: accepted only inside the workspace or a search root.
 3. A relative path: the thread's workspace first. If the file exists there the
    plugin renders bb's own preview (`Original`). Otherwise it tries, in order,
-   the home directory, `~/.claude`, `~/.claude/skills`, and every folder up to
+   `~/.claude`, `~/.claude/skills`, and every folder up to
    two levels under `/tmp/claude-<uid>` and `~/.claude/plugins/marketplaces`.
    When several match, the most recently modified wins and the header says how
    many others exist.

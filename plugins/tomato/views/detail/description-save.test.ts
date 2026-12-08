@@ -53,7 +53,7 @@ describe("createDescriptionSaver", () => {
     expect(calls).toEqual(["draft v1"]);
     expect(saver.hasPending()).toBe(false);
     expect(errors).toEqual([]);
-    saver.flush("task-1");
+    saver.flush();
     await flushMicrotasks();
     expect(calls).toEqual(["draft v1"]);
   });
@@ -74,7 +74,7 @@ describe("createDescriptionSaver", () => {
     expect(saver.hasPending()).toBe(true);
 
     fail = false;
-    saver.flush("task-1");
+    saver.flush();
     await flushMicrotasks();
     expect(calls).toEqual(["draft v1", "draft v1"]);
     expect(saver.hasPending()).toBe(false);
@@ -104,16 +104,39 @@ describe("createDescriptionSaver", () => {
     expect(calls).toEqual(["draft v1", "draft v2"]);
   });
 
-  it("only flushes drafts belonging to the flushed task", async () => {
+  it("flushes the pending draft even when it belongs to a different task", async () => {
     const calls: Array<[string, string]> = [];
     const { saver } = setup(async (taskId, markdown) => {
       calls.push([taskId, markdown]);
       return { ok: true };
     });
     saver.onChange("task-2", "other task draft");
-    saver.flush("task-1");
+    saver.flush();
     await flushMicrotasks();
-    expect(calls).toEqual([]);
-    expect(saver.hasPending()).toBe(true);
+    expect(calls).toEqual([["task-2", "other task draft"]]);
+    expect(saver.hasPending()).toBe(false);
+  });
+
+  it("reports a failed flush and a non-ok flush result", async () => {
+    let mode: "throw" | "notOk" | "notOkSilent" = "throw";
+    const { errors, saver } = setup(async () => {
+      if (mode === "throw") throw new Error("offline");
+      if (mode === "notOk") return { ok: false, errorMessage: "Task is gone" };
+      return { ok: false };
+    });
+    saver.onChange("task-1", "draft");
+    saver.flush();
+    await flushMicrotasks();
+    mode = "notOk";
+    saver.flush();
+    await flushMicrotasks();
+    mode = "notOkSilent";
+    saver.flush();
+    await flushMicrotasks();
+    expect(errors).toEqual([
+      "offline",
+      "Task is gone",
+      "Could not save the description",
+    ]);
   });
 });

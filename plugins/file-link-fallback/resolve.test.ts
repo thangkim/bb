@@ -14,15 +14,49 @@ describe("candidatePaths", () => {
     ).toEqual([
       {
         absolutePath: "/Users/me/.claude/skills/a/SKILL.md",
+        root: "/Users/me/.claude",
         inWorkspace: false,
       },
     ]);
   });
 
-  it("keeps an absolute path as the only candidate", () => {
-    expect(candidatePaths({ ...base, path: "/etc/../opt/x.md" })).toEqual([
-      { absolutePath: "/opt/x.md", inWorkspace: false },
-    ]);
+  it("keeps a normalised absolute path that sits inside a root", () => {
+    expect(candidatePaths({ ...base, path: "/work/repo/sub/../x.md" })).toEqual(
+      [
+        {
+          absolutePath: "/work/repo/x.md",
+          root: "/work/repo",
+          inWorkspace: true,
+        },
+      ],
+    );
+  });
+
+  it("uses the most specific containing root", () => {
+    expect(
+      candidatePaths({
+        ...base,
+        searchRoots: ["/tmp/claude-501", "/tmp/claude-501/skills"],
+        path: "/tmp/claude-501/skills/a.md",
+      })[0]?.root,
+    ).toBe("/tmp/claude-501/skills");
+  });
+
+  it("rejects absolute, tilde and dot-dot paths that leave every root", () => {
+    for (const unsafe of [
+      "/etc/passwd",
+      "/work/repo/../secret.md",
+      "~/.ssh/id_rsa",
+      "~",
+      "~/../other/x.md",
+    ]) {
+      expect(candidatePaths({ ...base, path: unsafe })).toEqual([]);
+    }
+  });
+
+  it("drops relative candidates that escape their root", () => {
+    expect(candidatePaths({ ...base, path: "../../etc/passwd" })).toEqual([]);
+    expect(candidatePaths({ ...base, path: "docs/../../x.md" })).toEqual([]);
   });
 
   it("tries the workspace first, then each search root, for a relative path", () => {
@@ -59,8 +93,18 @@ describe("candidatePaths", () => {
 describe("pickHit", () => {
   it("prefers a workspace hit even when another is newer", () => {
     const picked = pickHit([
-      { absolutePath: "/other/a.md", inWorkspace: false, modifiedAtMs: 9 },
-      { absolutePath: "/work/repo/a.md", inWorkspace: true, modifiedAtMs: 1 },
+      {
+        absolutePath: "/other/a.md",
+        root: "/other",
+        inWorkspace: false,
+        modifiedAtMs: 9,
+      },
+      {
+        absolutePath: "/work/repo/a.md",
+        root: "/work/repo",
+        inWorkspace: true,
+        modifiedAtMs: 1,
+      },
     ]);
     expect(picked?.chosen.absolutePath).toBe("/work/repo/a.md");
     expect(picked?.others).toEqual(["/other/a.md"]);
@@ -68,9 +112,9 @@ describe("pickHit", () => {
 
   it("picks the most recently modified outside hit and lists the rest newest first", () => {
     const picked = pickHit([
-      { absolutePath: "/a.md", inWorkspace: false, modifiedAtMs: 1 },
-      { absolutePath: "/b.md", inWorkspace: false, modifiedAtMs: 3 },
-      { absolutePath: "/c.md", inWorkspace: false, modifiedAtMs: 2 },
+      { absolutePath: "/a.md", root: "/", inWorkspace: false, modifiedAtMs: 1 },
+      { absolutePath: "/b.md", root: "/", inWorkspace: false, modifiedAtMs: 3 },
+      { absolutePath: "/c.md", root: "/", inWorkspace: false, modifiedAtMs: 2 },
     ]);
     expect(picked?.chosen.absolutePath).toBe("/b.md");
     expect(picked?.others).toEqual(["/c.md", "/a.md"]);

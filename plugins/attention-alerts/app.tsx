@@ -33,6 +33,7 @@ import {
 } from "./system-notifications.js";
 
 const WEB_CLAIM_DELAY_MS = 300;
+const SILENT_CLAIM_DELAY_MS = 1_000;
 const COLLAPSED_LIMIT = 3;
 const TERMINAL_OPEN_ATTEMPTS = 5;
 const TERMINAL_OPEN_RETRY_MS = 300;
@@ -281,20 +282,26 @@ function AttentionOverlay() {
         pending = pending.filter((alert) => !seen.includes(alert));
       }
       if (pending.length === 0) return;
-      if (current.sound && !(await audioRef.current?.ready())) return;
-      if (kind === "web") await delay(WEB_CLAIM_DELAY_MS);
+      const wantsNotifications =
+        ring.reason === "new" &&
+        current.systemNotifications &&
+        !document.hasFocus();
+      const canPlay =
+        !current.sound || (await audioRef.current?.ready()) === true;
+      if (!canPlay && !wantsNotifications) return;
+      if (!canPlay) {
+        await delay(SILENT_CLAIM_DELAY_MS);
+      } else if (kind === "web") {
+        await delay(WEB_CLAIM_DELAY_MS);
+      }
       const { claimed } = await rpc.call("rings.claim", {
         ringId: ring.ringId,
       });
       if (!claimed) return;
-      if (current.sound) {
+      if (current.sound && canPlay) {
         await audioRef.current?.play(pickSound(pending), current.volume / 100);
       }
-      if (
-        ring.reason === "new" &&
-        current.systemNotifications &&
-        !document.hasFocus()
-      ) {
+      if (wantsNotifications) {
         for (const alert of pending) notificationsRef.current?.show(alert);
       }
     })().catch(() => undefined);

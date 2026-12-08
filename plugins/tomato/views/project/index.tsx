@@ -231,7 +231,7 @@ function ProjectDetail({
     delayMs: DESCRIPTION_SAVE_DELAY_MS,
   });
   useEffect(() => {
-    return () => saverRef.current?.flush(project.id);
+    return () => saverRef.current?.flush();
   }, [project.id]);
 
   const updateProject = async (update: ProjectUpdate) => {

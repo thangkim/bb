@@ -14,7 +14,7 @@ interface DescriptionSaverOptions {
 
 export interface DescriptionSaver {
   onChange(taskId: string, markdown: string): void;
-  flush(taskId: string): void;
+  flush(): void;
   hasPending(): boolean;
 }
 
@@ -34,9 +34,12 @@ export function createDescriptionSaver(
   const runSave = async (attempt: { taskId: string; markdown: string }) => {
     try {
       const result = await options.save(attempt.taskId, attempt.markdown);
-      if (pending === attempt) pending = undefined;
-      if (!result.ok && result.errorMessage !== undefined) {
-        options.onError(result.errorMessage);
+      if (result.ok) {
+        if (pending === attempt) pending = undefined;
+      } else {
+        options.onError(
+          result.errorMessage ?? "Could not save the description",
+        );
       }
     } catch (error) {
       options.onError(errorMessage(error));
@@ -52,15 +55,10 @@ export function createDescriptionSaver(
         void runSave(pending ?? attempt);
       }, options.delayMs);
     },
-    flush(taskId) {
+    flush() {
       cancelTimer?.();
       cancelTimer = undefined;
-      if (pending === undefined || pending.taskId !== taskId) return;
-      const attempt = pending;
-      pending = undefined;
-      void options
-        .save(attempt.taskId, attempt.markdown)
-        .catch(() => undefined);
+      if (pending !== undefined) void runSave(pending);
     },
     hasPending: () => pending !== undefined,
   };

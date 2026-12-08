@@ -304,7 +304,7 @@ describe("attention overlay", () => {
     expect(FakeNotification.instances).toEqual([]);
   });
 
-  it("leaves the ring for another window or the Mac when this one cannot play sound", async () => {
+  it("claims the ring after a grace delay and only notifies when this window cannot play sound", async () => {
     audioState = "suspended";
     const slot = renderSlot(
       overlay(),
@@ -319,6 +319,29 @@ describe("attention overlay", () => {
     await slot.findByText("1 alert needs you");
     await slot.behavior.emitRealtime("alerts.ring", ring([alert()]));
     await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(
+      slot.inspection.rpcCalls.some((call) => call.method === "rings.claim"),
+    ).toBe(false);
+    await waitFor(() => expect(FakeNotification.instances).toHaveLength(1));
+    expect(started).toEqual([]);
+  });
+
+  it("leaves the ring alone when this window cannot play sound or notify", async () => {
+    audioState = "suspended";
+    const slot = renderSlot(
+      overlay(),
+      {},
+      {
+        rpc: {
+          "alerts.list": () => ({ alerts: [alert()] }),
+          "rings.claim": () => ({ claimed: true }),
+        },
+        settings: { systemNotifications: false },
+      },
+    );
+    await slot.findByText("1 alert needs you");
+    await slot.behavior.emitRealtime("alerts.ring", ring([alert()]));
+    await new Promise((resolve) => setTimeout(resolve, 1_300));
     expect(
       slot.inspection.rpcCalls.some((call) => call.method === "rings.claim"),
     ).toBe(false);
