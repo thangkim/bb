@@ -1,6 +1,15 @@
+/// <reference types="vitest/jsdom" />
+
 import { installTestPluginRuntime } from "@get-bb/plugin-sdk/testing/app";
 import { configure } from "@testing-library/react";
 import { beforeEach } from "vitest";
+
+if (typeof window !== "undefined" && typeof jsdom !== "undefined") {
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: jsdom.window.localStorage,
+  });
+}
 
 if (typeof window !== "undefined") installTestPluginRuntime();
 
