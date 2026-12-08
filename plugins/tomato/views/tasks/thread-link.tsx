@@ -10,12 +10,14 @@ export function ThreadLink({
   statusLabel,
   working,
   icon = "MessageSquare",
+  className,
 }: {
   threadId: string;
   title: string;
   statusLabel: string | null;
   working: boolean;
   icon?: IconName;
+  className?: string;
 }) {
   const openThread = useOpenThreadInSplit();
   const title = useLiveThreadTitle(threadId, storedTitle);
@@ -31,6 +33,7 @@ export function ThreadLink({
         active
           ? "bg-state-active text-foreground"
           : "text-subtle-foreground hover:bg-state-hover",
+        className,
       )}
     >
       <Icon name={icon} className="size-3 shrink-0" />

@@ -8,7 +8,7 @@ import {
 } from "../../shell/collapse-state.js";
 import { NewProjectDialog } from "../manage/new-project-dialog.js";
 import { DetailToasts, useDetailToasts } from "../detail/toast.js";
-import { InTopbar } from "../../shell/topbar-slot.js";
+import { InTopbar, InTopbarStart } from "../../shell/topbar-slot.js";
 import { EmptyState } from "../../components/empty-state.js";
 import { Button } from "@/components/ui/button";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
@@ -39,6 +39,12 @@ import {
 import { groupProjectsByStatus, STATUS_LABELS } from "./lib.js";
 import { useProjectEdits } from "./use-project-edits.js";
 import { ProjectRow } from "./row.js";
+import {
+  loadListGrouping,
+  storeListGrouping,
+  type ListGrouping,
+} from "./grouping-preference.js";
+import { GroupingToggle, ThreadsList } from "./threads-list.js";
 import { PROJECT_DRAG_TYPE, useMoveTaskToProject } from "../tasks/move-task.js";
 import {
   useBusyThreadIds,
@@ -93,6 +99,11 @@ export function ListView({ activeOnly = false }: ListViewProps) {
   const setFilters = (next: ListFilterState) =>
     updatePreference({ filters: next, sort });
   const setSort = (next: TaskSort) => updatePreference({ filters, sort: next });
+  const [grouping, setGrouping] = useState<ListGrouping>(loadListGrouping);
+  const changeGrouping = (next: ListGrouping) => {
+    storeListGrouping(next);
+    setGrouping(next);
+  };
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [collapsedStatuses, toggleStatusCollapsed] = usePersistedToggleSet(
     COLLAPSED_STATUSES_STORAGE_KEY,
@@ -206,6 +217,15 @@ export function ListView({ activeOnly = false }: ListViewProps) {
         />
       );
     }
+  } else if (grouping === "threads") {
+    body = (
+      <ThreadsList
+        projects={visibleProjects}
+        threadsByProject={projectThreads.data}
+        busyThreadIds={busyThreadIds}
+        unarchivedThreadIds={unarchivedThreadIds}
+      />
+    );
   } else {
     body = groups.map((group) => {
       const collapsed = collapsedStatuses.has(group.status);
@@ -221,10 +241,10 @@ export function ListView({ activeOnly = false }: ListViewProps) {
             data-status-group-header={group.status}
             aria-expanded={!collapsed}
             onClick={() => toggleStatusCollapsed(group.status)}
-            className={`sticky top-0 z-20 isolate flex w-full cursor-pointer items-center gap-2 bg-background px-3.5 pb-1.5 pt-4 text-left text-xs font-normal ${
+            className={`sticky top-0 z-20 isolate flex w-full cursor-pointer items-center gap-2 px-3.5 pb-1.5 pt-6 text-left text-xs font-normal ${
               group.status === "in_progress"
                 ? "text-blue-600 dark:text-blue-400"
-                : "text-muted-foreground"
+                : "text-subtle-foreground"
             }`}
           >
             {STATUS_LABELS[group.status]}
@@ -243,7 +263,6 @@ export function ListView({ activeOnly = false }: ListViewProps) {
                   busyThreadIds={busyThreadIds}
                   unarchivedThreadIds={unarchivedThreadIds}
                   onEdit={edits.edit}
-                  onComplete={() => edits.complete(project)}
                   onDelete={() => edits.remove(project)}
                   onOpen={() =>
                     navigation.go({ kind: "project", projectId: project.id })
@@ -260,6 +279,9 @@ export function ListView({ activeOnly = false }: ListViewProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <InTopbarStart>
+        <GroupingToggle grouping={grouping} onChange={changeGrouping} />
+      </InTopbarStart>
       <InTopbar>
         <ListFilterMenu
           filters={filters}

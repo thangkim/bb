@@ -50,6 +50,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export interface TaskPropertyUpdate {
@@ -347,6 +348,11 @@ function LabelsMenu({
   );
 }
 
+function folderName(path: string): string {
+  const segments = path.split(/[\\/]+/).filter((segment) => segment !== "");
+  return segments[segments.length - 1] ?? path;
+}
+
 export function DispatchTargetMenu({
   project,
   bbProjects,
@@ -362,6 +368,7 @@ export function DispatchTargetMenu({
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [newPath, setNewPath] = useState("");
   const linkedBbProjectId = project.linkedBbProjectId;
   const linkedName = bbProjects.find(
     (candidate) => candidate.id === linkedBbProjectId,
@@ -375,6 +382,28 @@ export function DispatchTargetMenu({
         projectId: project.id,
         linkedBbProjectId: linkedId,
       });
+      setOpen(false);
+    } catch (saveError) {
+      onError(errorMessage(saveError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addFolder = async () => {
+    const path = newPath.trim();
+    if (saving || path === "") return;
+    setSaving(true);
+    try {
+      const { bbProject } = await rpc.call("createBbProject", {
+        path,
+        name: folderName(path),
+      });
+      await rpc.call("updateProject", {
+        projectId: project.id,
+        linkedBbProjectId: bbProject.id,
+      });
+      setNewPath("");
       setOpen(false);
     } catch (saveError) {
       onError(errorMessage(saveError));
@@ -416,6 +445,28 @@ export function DispatchTargetMenu({
           bbProjects={bbProjects}
           noneLabel={linkedBbProjectId !== null ? "Unlink" : "Not linked"}
         />
+        <div className="mt-2.5 flex items-center gap-1.5">
+          <Input
+            aria-label="New local folder path"
+            placeholder="Or add folder: /path/to/dir"
+            value={newPath}
+            className="h-8 text-xs"
+            disabled={saving}
+            onChange={(event) => setNewPath(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void addFolder();
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-8"
+            disabled={saving || newPath.trim() === ""}
+            onClick={() => void addFolder()}
+          >
+            Add
+          </Button>
+        </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
           {linkedBbProjectId !== null ? (
             <Button

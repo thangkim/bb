@@ -1192,17 +1192,14 @@ describe("projects list", () => {
     );
   });
 
-  it("shows a done checkbox on the left and a hover chevron on the right that toggles the tasks", async () => {
+  it("has no done checkbox and a hover chevron on the right that toggles the tasks", async () => {
     const slot = renderList();
     const row = await projectRow(slot, PLANNED.id);
-    const checkbox = within(row).getByRole("checkbox", {
-      name: "Mark Planned done",
-    });
-    expect(checkbox.getAttribute("aria-checked")).toBe("false");
+    expect(within(row).queryByRole("checkbox")).toBeNull();
     const toggle = within(row).getByRole("button", { name: "Show tasks" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     const controls = toggle.parentElement as HTMLElement;
-    expect(controls.className).toContain("col-start-3");
+    expect(controls.className).toContain("col-start-2");
     expect(controls.className).toContain("opacity-0");
     expect(controls.className).toContain("group-hover/project:opacity-100");
     fireEvent.click(toggle);
@@ -1213,51 +1210,6 @@ describe("projects list", () => {
     );
     fireEvent.click(hide);
     within(row).getByRole("button", { name: "Show tasks" });
-  });
-
-  it("completes a project and its open tasks from the row checkbox", async () => {
-    const slot = renderList();
-    const row = await projectRow(slot, LAUNCH.id);
-    fireEvent.click(
-      within(row).getByRole("checkbox", { name: "Mark Launch done" }),
-    );
-    await waitFor(() =>
-      expect(
-        slot.rpcCalls
-          .filter((call) => call.method === "completeProject")
-          .map((call) => rpcInput(call.input)),
-      ).toEqual([{ projectId: LAUNCH.id }]),
-    );
-    expect(
-      slot.rpcCalls.filter((call) => call.method === "updateTask"),
-    ).toEqual([]);
-    await waitFor(() => expect(sectionOrder(slot)).toContain("done"));
-    const done = await projectRow(slot, LAUNCH.id);
-    expect(
-      within(done)
-        .getByRole("checkbox", { name: "Mark Launch not done" })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-  });
-
-  it("reopens a done project without touching its tasks", async () => {
-    const slot = renderList({
-      projects: [{ ...PLANNED, status: "done" }],
-    });
-    const row = await projectRow(slot, PLANNED.id);
-    fireEvent.click(
-      within(row).getByRole("checkbox", { name: "Mark Planned not done" }),
-    );
-    await waitFor(() =>
-      expect(
-        slot.rpcCalls
-          .filter((call) => call.method === "updateProject")
-          .map((call) => rpcInput(call.input)),
-      ).toEqual([{ projectId: PLANNED.id, status: "todo" }]),
-    );
-    expect(
-      slot.rpcCalls.filter((call) => call.method === "completeProject"),
-    ).toEqual([]);
   });
 
   it("changes a project's status from its right-click menu", async () => {

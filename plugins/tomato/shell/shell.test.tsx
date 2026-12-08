@@ -905,7 +905,7 @@ describe("tasks app shell", () => {
       { subPath: "all" },
       { rpc: seededRpc() },
     );
-    await slot.findByRole("navigation", { name: "Breadcrumb" });
+    await slot.findByRole("group", { name: "Group by" });
     fireEvent.keyDown(window, { key: "c" });
     await slot.findByRole("dialog");
     fireEvent.keyDown(window, { key: "c" });

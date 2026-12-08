@@ -10,7 +10,6 @@ import { readShowCollapsedProjectThreads } from "../../shared/settings.js";
 import { ProgressBar } from "../../components/progress-bar.js";
 import { useActiveThread } from "../../components/active-thread.js";
 import { Icon } from "@/components/ui/icon";
-import { TaskCheckbox } from "./icons.js";
 import { cn } from "@/lib/utils";
 import {
   EXPANDED_PROJECTS_STORAGE_KEY,
@@ -47,13 +46,15 @@ interface ProjectRowProps {
   busyThreadIds: ReadonlySet<string>;
   unarchivedThreadIds: ReadonlySet<string> | null;
   onEdit: ProjectEditFn;
-  onComplete: () => void;
   onDelete: () => void;
   onOpen: () => void;
   onMoveTaskHere: (taskId: string) => void;
   onError: (message: string) => void;
   isLastInSection: boolean;
 }
+
+const HOVER_REVEAL_CLASS =
+  "opacity-0 transition-opacity focus-within:opacity-100 group-hover/project:opacity-100 pointer-coarse:opacity-100";
 
 export function ProjectRow({
   project,
@@ -65,7 +66,6 @@ export function ProjectRow({
   busyThreadIds,
   unarchivedThreadIds,
   onEdit,
-  onComplete,
   onDelete,
   onOpen,
   onMoveTaskHere,
@@ -83,7 +83,6 @@ export function ProjectRow({
   );
   const expanded = expandedProjects.has(project.id);
   const working = (summary?.activeAgentCount ?? 0) > 0;
-  const done = project.status === "done";
   const activeThreadProject = useActiveThread().projectIds.has(project.id);
   const visibleThreads = withoutArchivedThreads(threads, unarchivedThreadIds);
   const showCollapsedThreads = readShowCollapsedProjectThreads(
@@ -151,7 +150,7 @@ export function ProjectRow({
             event.dataTransfer.setData(PROJECT_DRAG_TYPE, project.id);
             event.dataTransfer.effectAllowed = "move";
           }}
-          className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-3.5 py-2"
+          className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-3.5 pb-3 pt-2"
         >
           <button
             type="button"
@@ -167,24 +166,12 @@ export function ProjectRow({
             }}
             className="absolute inset-0 cursor-pointer rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           />
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={done}
-            aria-label={`Mark ${project.name} ${done ? "not done" : "done"}`}
-            onClick={() =>
-              done ? onEdit(project, { status: "todo" }) : onComplete()
-            }
-            className="relative z-10 col-start-1 row-start-1 mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm p-0 hover:bg-state-active focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <TaskCheckbox done={done} />
-          </button>
-          <span className="col-start-2 row-start-1 min-w-0 truncate pt-0.5 text-sm">
+          <span className="col-start-1 row-start-1 min-w-0 truncate pt-0.5 text-sm">
             {project.name}
           </span>
           <div
             className={cn(
-              "relative z-10 col-start-3 row-start-1 mt-0.5 flex shrink-0 items-center gap-1 transition-opacity focus-within:opacity-100 group-hover/project:opacity-100 pointer-coarse:opacity-100",
+              "relative z-10 col-start-2 row-start-1 mt-0.5 flex shrink-0 items-center gap-1 transition-opacity focus-within:opacity-100 group-hover/project:opacity-100 pointer-coarse:opacity-100",
               !expanded && "opacity-0",
             )}
           >
@@ -212,7 +199,7 @@ export function ProjectRow({
               />
             </button>
           </div>
-          <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-1.5 text-xs text-subtle-foreground">
+          <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 items-center gap-1.5 text-xs text-subtle-foreground">
             <PriorityEditor
               priority={project.priority}
               onChange={(priority) => onEdit(project, { priority })}
@@ -224,6 +211,12 @@ export function ProjectRow({
               onChange={(dueDate) => onEdit(project, { dueDate })}
               open={openMenu === "dueDate"}
               onOpenChange={(next) => setOpenMenu(next ? "dueDate" : null)}
+              className={cn(
+                project.dueDate === null && HOVER_REVEAL_CLASS,
+                project.dueDate === null &&
+                  openMenu === "dueDate" &&
+                  "opacity-100",
+              )}
             />
             <ProjectThreadActions
               projectId={project.id}
@@ -231,7 +224,7 @@ export function ProjectRow({
               threads={threads}
               onError={onError}
               compact
-              className="gap-0.5"
+              className={cn("gap-0.5", HOVER_REVEAL_CLASS)}
             />
             <ProgressBar
               done={summary?.doneTaskCount ?? 0}
@@ -242,7 +235,7 @@ export function ProjectRow({
           </div>
         </div>
         {hasThreadLinks || expanded ? (
-          <div className="pb-2 pl-10.5 pr-3.5">
+          <div className="pb-3 pl-3.5 pr-3.5">
             {hasThreadLinks ? (
               <ProjectThreadLinks
                 projectId={project.id}

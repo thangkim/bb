@@ -6,7 +6,7 @@ import type { ResolvedTasksRoute, TaskViewMode, TasksRoute } from "./routes.js";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { TopbarSlotOutlet } from "./topbar-slot.js";
+import { TopbarSlotOutlet, TopbarStartOutlet } from "./topbar-slot.js";
 
 interface PagerPosition {
   index: number;
@@ -158,16 +158,7 @@ export function TasksTopbar({
   const breadcrumb = (() => {
     switch (route.kind) {
       case "all":
-        return (
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center">
-            <span
-              aria-current="page"
-              className="whitespace-nowrap font-semibold"
-            >
-              All
-            </span>
-          </nav>
-        );
+        return <TopbarStartOutlet />;
       case "active":
         return (
           <span className="flex items-center gap-1.5">
@@ -177,6 +168,7 @@ export function TasksTopbar({
             <span className="hidden text-xs font-normal text-muted-foreground @md:inline">
               agents working now
             </span>
+            <TopbarStartOutlet />
           </span>
         );
       case "manage":

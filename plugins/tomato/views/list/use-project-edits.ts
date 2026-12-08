@@ -51,7 +51,6 @@ export function positionBetween(
 export interface ProjectEditController {
   projects: Project[] | undefined;
   edit: (project: Project, patch: ProjectEdit) => void;
-  complete: (project: Project) => void;
   move: (
     project: Project,
     status: ProjectStatus,
@@ -135,19 +134,6 @@ export function useProjectEdits(
     [rpc, track],
   );
 
-  const complete = useCallback(
-    (project: Project) => {
-      track(
-        project.id,
-        { status: "done" },
-        rpc
-          .call("completeProject", { projectId: project.id })
-          .then((result) => result.project),
-      );
-    },
-    [rpc, track],
-  );
-
   const move = useCallback(
     (
       project: Project,
@@ -197,5 +183,5 @@ export function useProjectEdits(
     });
   }, [serverProjects, overrides]);
 
-  return { projects, edit, complete, move, remove };
+  return { projects, edit, move, remove };
 }

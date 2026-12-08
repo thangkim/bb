@@ -1063,6 +1063,20 @@ export function registerHandlers(
         })),
       };
     },
+    async createBbProject(input) {
+      const { primaryHostId } = await bb.sdk.system.config();
+      const hostId =
+        primaryHostId ??
+        (await bb.sdk.hosts.list()).find((host) => host.status === "connected")
+          ?.id;
+      if (hostId === undefined) throw new Error("No connected machine");
+      const created = await bb.sdk.projects.create({
+        name: input.name,
+        source: { hostId, type: "local_path", path: input.path },
+      });
+      publishProjectsChanged(bb, null);
+      return { bbProject: { id: created.id, name: created.name } };
+    },
     sidebarOpenTaskCount() {
       return { openTaskCount: store.openTaskCount() };
     },

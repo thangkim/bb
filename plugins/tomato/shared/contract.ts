@@ -804,6 +804,18 @@ export const tasksRpcContract = defineRpcContract({
       })
       .strict(),
   },
+  createBbProject: {
+    input: z
+      .object({ path: z.string().trim().min(1), name: z.string().trim().min(1) })
+      .strict(),
+    output: z
+      .object({
+        bbProject: z
+          .object({ id: z.string().startsWith("proj_"), name: z.string() })
+          .strict(),
+      })
+      .strict(),
+  },
   sidebarOpenTaskCount: {
     input: z.null(),
     output: z

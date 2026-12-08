@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   experimental_useAppPanel,
   experimental_useFixedTabTarget,
@@ -310,7 +311,7 @@ function Lightbox({
   onClose: () => void;
 }) {
   useEscapeToClose(onClose);
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-label={attachment.fileName}
@@ -338,7 +339,8 @@ function Lightbox({
       >
         <Icon name="X" className="size-4" />
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -264,7 +264,7 @@ function TaskChecklistRow({
         }}
         data-active-thread-task={activeThreadTask || undefined}
         className={cn(
-          "relative -mx-1.5 rounded-md px-1.5 py-1",
+          "group/task relative -mx-1.5 rounded-md px-1.5 py-1",
           activeThreadTask && "bg-surface-selected",
           threadDrop.over &&
             "bg-surface-selected outline-2 -outline-offset-2 outline-dashed outline-input",
@@ -329,38 +329,42 @@ function TaskChecklistRow({
             )}
           >
             <Icon name="MessageSquare" className="size-3" />
-            <span className="min-w-4 text-left">
-              {threads.length > 0 ? threads.length : null}
-            </span>
+            {threads.length > 0 ? <span>{threads.length}</span> : null}
             <Icon
               name={threadsOpen ? "ChevronUp" : "ChevronDown"}
               className="size-3"
             />
           </button>
         </div>
+        <div className="ml-7 mt-1 flex items-center gap-1">
+          <PriorityEditor
+            priority={task.priority}
+            onChange={(priority) => onEdit(task, { priority })}
+            open={priorityOpen}
+            onOpenChange={setPriorityOpen}
+          />
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/task:opacity-100 pointer-coarse:opacity-100",
+            )}
+          >
+            <NewThreadButton
+              target={{ kind: "task", taskId: task.id }}
+              projectId={task.projectId}
+              linked={unlinkedProjectId === null}
+              onError={onError}
+              compact
+            />
+            <AttachThreadPicker
+              target={{ kind: "task", taskId: task.id }}
+              attachedThreadIds={threads.map((thread) => thread.threadId)}
+              onError={onError}
+              compact
+            />
+          </div>
+        </div>
         {threadsOpen ? (
           <div className="ml-7 mt-1 flex flex-col gap-0.5">
-            <div className="flex items-center gap-1">
-              <PriorityEditor
-                priority={task.priority}
-                onChange={(priority) => onEdit(task, { priority })}
-                open={priorityOpen}
-                onOpenChange={setPriorityOpen}
-              />
-              <NewThreadButton
-                target={{ kind: "task", taskId: task.id }}
-                projectId={task.projectId}
-                linked={unlinkedProjectId === null}
-                onError={onError}
-                compact
-              />
-              <AttachThreadPicker
-                target={{ kind: "task", taskId: task.id }}
-                attachedThreadIds={threads.map((thread) => thread.threadId)}
-                onError={onError}
-                compact
-              />
-            </div>
             {threads.map((thread) => (
               <ThreadRow key={thread.id} thread={thread} />
             ))}
