@@ -4,12 +4,15 @@ export const COLLAPSED_STATUSES_STORAGE_KEY =
   "bb-tomato:list-collapsed-statuses";
 export const EXPANDED_PROJECTS_STORAGE_KEY =
   "bb-tomato:list-expanded-projects";
+export const COLLAPSED_PROJECT_THREADS_STORAGE_KEY =
+  "bb-tomato:list-collapsed-project-threads";
 export const COLLAPSED_FOLDERS_STORAGE_KEY =
   "bb-tomato:sidebar-collapsed-folders";
 
 export type ToggleSetStorageKey =
   | typeof COLLAPSED_STATUSES_STORAGE_KEY
   | typeof EXPANDED_PROJECTS_STORAGE_KEY
+  | typeof COLLAPSED_PROJECT_THREADS_STORAGE_KEY
   | typeof COLLAPSED_FOLDERS_STORAGE_KEY;
 
 const EMPTY: ReadonlySet<string> = new Set();

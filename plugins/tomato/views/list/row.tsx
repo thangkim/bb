@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
+import ViewOffIcon from "@hugeicons/core-free-icons/ViewOffIcon";
 import { useSettings } from "@get-bb/plugin-sdk/app";
 import type {
   Label,
@@ -13,6 +16,7 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { TaskCheckbox } from "./icons.js";
 import {
+  COLLAPSED_PROJECT_THREADS_STORAGE_KEY,
   EXPANDED_PROJECTS_STORAGE_KEY,
   usePersistedToggleSet,
 } from "../../shell/collapse-state.js";
@@ -29,6 +33,7 @@ import {
   readDraggedTask,
 } from "../tasks/move-task.js";
 import { useThreadDropTarget } from "../tasks/move-thread.js";
+import { ActionTooltip, ICON_ACTION_CLASS } from "../tasks/thread-actions.js";
 import {
   DueDateChip,
   ProjectContextMenu,
@@ -83,6 +88,14 @@ export function ProjectRow({
     EXPANDED_PROJECTS_STORAGE_KEY,
   );
   const expanded = expandedProjects.has(project.id);
+  const [collapsedThreadProjects, toggleThreadsCollapsed] =
+    usePersistedToggleSet(COLLAPSED_PROJECT_THREADS_STORAGE_KEY);
+  const threadsCollapsed = collapsedThreadProjects.has(project.id);
+  const threadsLabel = !expanded
+    ? "Expand project"
+    : threadsCollapsed
+      ? "Show threads"
+      : "Hide threads";
   const done = project.status === "done";
   const working = (summary?.activeAgentCount ?? 0) > 0;
   const activeThreadProject = useActiveThread().projectIds.has(project.id);
@@ -152,7 +165,7 @@ export function ProjectRow({
             event.dataTransfer.setData(PROJECT_DRAG_TYPE, project.id);
             event.dataTransfer.effectAllowed = "move";
           }}
-          className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 pb-3 pl-3.5 pr-1 pt-2"
+          className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 pb-3 pl-3.5 pr-1.5 pt-2"
         >
           <button
             type="button"
@@ -176,7 +189,7 @@ export function ProjectRow({
           <span className="col-start-2 row-start-1 min-w-0 truncate pt-0.5 text-sm">
             {project.name}
           </span>
-          <div className="relative z-10 col-start-3 row-start-1 mt-0.5 flex shrink-0 items-center gap-1">
+          <div className="relative z-10 col-start-3 row-start-1 mt-0.5 flex shrink-0 items-center gap-0">
             <ProgressBar
               done={summary?.doneTaskCount ?? 0}
               total={summary?.taskCount ?? 0}
@@ -202,12 +215,18 @@ export function ProjectRow({
               />
             </button>
           </div>
-          <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-1.5 pr-4.5 text-xs text-subtle-foreground">
+          <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-1.5 pr-3.5 text-xs text-subtle-foreground">
             <DueDateChip
               dueDate={project.dueDate}
               onChange={(dueDate) => onEdit(project, { dueDate })}
               open={openMenu === "dueDate"}
               onOpenChange={(next) => setOpenMenu(next ? "dueDate" : null)}
+              className={cn(
+                "border-0 hover:bg-state-hover",
+                project.dueDate === null
+                  ? "size-5 justify-center px-0"
+                  : "px-1",
+              )}
             />
             <ProjectThreadActions
               projectId={project.id}
@@ -216,7 +235,27 @@ export function ProjectRow({
               onError={onError}
               compact
               className="gap-0.5"
-            />
+            >
+              {visibleThreads.length > 0 ? (
+                <ActionTooltip label={threadsLabel}>
+                  <button
+                    type="button"
+                    aria-label={threadsLabel}
+                    onClick={() =>
+                      expanded
+                        ? toggleThreadsCollapsed(project.id)
+                        : toggleProjectExpanded(project.id)
+                    }
+                    className={ICON_ACTION_CLASS}
+                  >
+                    <HugeiconsIcon
+                      icon={threadsCollapsed ? ViewOffIcon : ViewIcon}
+                      className="size-3.5 shrink-0"
+                    />
+                  </button>
+                </ActionTooltip>
+              ) : null}
+            </ProjectThreadActions>
             <button
               type="button"
               aria-label={`Open ${project.name} details`}
@@ -232,17 +271,13 @@ export function ProjectRow({
         </div>
         {hasThreadLinks || expanded ? (
           <div className="pb-3 pl-10.5 pr-3.5">
-            {hasThreadLinks ? (
+            {hasThreadLinks && !threadsCollapsed ? (
               <ProjectThreadLinks
                 projectId={project.id}
                 threads={visibleThreads}
                 error={threadsError}
                 busyThreadIds={busyThreadIds}
-                className={
-                  expanded
-                    ? "mb-1 pb-1.5"
-                    : undefined
-                }
+                className={expanded ? "mb-1 pb-1.5" : undefined}
               />
             ) : null}
             {expanded ? (

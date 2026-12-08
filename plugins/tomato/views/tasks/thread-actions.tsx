@@ -31,10 +31,10 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
-const ICON_ACTION_CLASS =
+export const ICON_ACTION_CLASS =
   "relative z-10 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-subtle-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60 data-[state=open]:text-foreground max-md:pointer-coarse:size-8";
 
-function ActionTooltip({
+export function ActionTooltip({
   label,
   children,
 }: {

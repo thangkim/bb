@@ -99,6 +99,7 @@ interface ProjectThreadActionsProps {
   onError: (message: string) => void;
   compact?: boolean;
   className?: string;
+  children?: React.ReactNode;
 }
 
 export function ProjectThreadActions({
@@ -108,6 +109,7 @@ export function ProjectThreadActions({
   onError,
   compact = false,
   className,
+  children,
 }: ProjectThreadActionsProps) {
   return (
     <div
@@ -127,6 +129,7 @@ export function ProjectThreadActions({
         onError={onError}
         compact={compact}
       />
+      {children}
     </div>
   );
 }
