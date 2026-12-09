@@ -160,6 +160,7 @@ export function installBuildingMode(
     .relatives-label { flex-shrink: 0; color: var(--bb-muted-foreground); font: 500 11px/18px var(--bb-font-sans, system-ui, sans-serif); }
     .chip { height: 20px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding: 0 7px; border-color: var(--bb-border); border-radius: 999px; background: transparent; color: var(--bb-muted-foreground); font: 500 11px/18px var(--bb-font-mono, ui-monospace, monospace); }
     .chip:hover { background: var(--bb-state-hover); color: var(--bb-popover-foreground); }
+    .current { flex-shrink: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 20px; padding: 0 7px; border: 1px solid var(--bb-primary); border-radius: 999px; background: color-mix(in oklab, var(--bb-primary) 14%, transparent); color: var(--bb-popover-foreground); font: 600 11px/18px var(--bb-font-mono, ui-monospace, monospace); box-sizing: border-box; }
     .actions { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; min-width: 0; }
     button { flex-shrink: 0; white-space: nowrap; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; font: 500 12px/16px var(--bb-font-sans, system-ui, sans-serif); cursor: pointer; }
     button:focus-visible { outline: 2px solid var(--bb-ring); outline-offset: 1px; }
@@ -682,25 +683,31 @@ export function installBuildingMode(
       if (relatives.ancestors.length + relatives.children.length > 0) {
         const row = part("div", "relatives");
         row.setAttribute("aria-label", "Nearby elements");
-        const addGroup = (label: string, elements: Element[]) => {
-          if (elements.length === 0) return;
-          const groupLabel = part("span", "relatives-label");
-          groupLabel.textContent = label;
-          row.append(groupLabel);
-          for (const related of elements) {
-            const chip = part("button", "chip");
-            chip.textContent = chipLabel(related);
-            chip.title = `Select ${elementName(related)}`;
-            chip.addEventListener("mouseenter", () => showHover(related));
-            chip.addEventListener("mouseleave", () => showHover(element));
-            chip.addEventListener("click", () =>
-              openEditor(related, null, textarea.value),
-            );
-            row.append(chip);
-          }
+        const addSeparator = () => {
+          const separator = part("span", "relatives-label");
+          separator.textContent = "›";
+          row.append(separator);
         };
-        addGroup("Parents", relatives.ancestors);
-        addGroup("Children", relatives.children);
+        const addChip = (related: Element) => {
+          if (row.childElementCount > 0) addSeparator();
+          const chip = part("button", "chip");
+          chip.textContent = chipLabel(related);
+          chip.title = `Select ${elementName(related)}`;
+          chip.addEventListener("mouseenter", () => showHover(related));
+          chip.addEventListener("mouseleave", () => showHover(element));
+          chip.addEventListener("click", () =>
+            openEditor(related, null, textarea.value),
+          );
+          row.append(chip);
+        };
+        for (const ancestor of relatives.ancestors) addChip(ancestor);
+        if (row.childElementCount > 0) addSeparator();
+        const current = part("span", "current");
+        current.textContent = chipLabel(element);
+        current.title = "Selected element";
+        current.setAttribute("aria-current", "true");
+        row.append(current);
+        for (const child of relatives.children) addChip(child);
         if (relatives.hiddenChildren > 0) {
           const more = part("span", "relatives-label");
           more.textContent = `+${relatives.hiddenChildren}`;

@@ -139,6 +139,7 @@ describe("building mode page script", () => {
       const chips = () =>
         Array.from(root.querySelectorAll(".chip")).map((chip) => chip.textContent);
       expect(chips()).toEqual(["main", "section#card"]);
+      expect(root.querySelector(".current")?.textContent).toBe("button#pay");
 
       const textarea = requireElement(root.querySelector("textarea"));
       textarea.value = "Tighten spacing";
@@ -152,6 +153,7 @@ describe("building mode page script", () => {
       expect(root.querySelectorAll(".editor")).toHaveLength(1);
       expect(root.querySelector(".target-tag")?.textContent).toBe("section");
       expect(chips()).toEqual(["main", "h1", "button#pay"]);
+      expect(root.querySelector(".current")?.textContent).toBe("section#card");
       const next = requireElement(root.querySelector("textarea"));
       expect(next.value).toBe("Tighten spacing");
       next.dispatchEvent(new Event("input"));

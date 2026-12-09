@@ -245,7 +245,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
         <section
           key={group.status}
           data-status-section={group.status}
-          className="pb-4"
+          className="pb-6"
           onDragOver={(event) => event.preventDefault()}
           onDrop={handleDrop(group.status)}
         >
@@ -254,7 +254,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
             data-status-group-header={group.status}
             aria-expanded={!collapsed}
             onClick={() => toggleStatusCollapsed(group.status)}
-            className="sticky top-0 z-20 isolate flex w-full cursor-pointer bg-sidebar items-center gap-2 px-3.5 pb-1.5 pt-2 text-left text-xs font-normal text-muted-foreground"
+            className="sticky top-0 z-20 isolate flex w-full cursor-pointer bg-sidebar items-center gap-2 px-3.5 pb-1.5 pt-2 text-left text-xs font-normal text-secondary-foreground"
           >
             {STATUS_LABELS[group.status]}
           </button>
