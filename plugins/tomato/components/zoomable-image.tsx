@@ -48,6 +48,21 @@ function isGestureEvent(event: Event): event is GestureEventLike {
   return "scale" in event && typeof event.scale === "number";
 }
 
+interface ViewerHandle {
+  toggleActualSize: () => void;
+}
+
+const openViewers = new Set<ViewerHandle>();
+
+export function isImageViewerOpen(): boolean {
+  return openViewers.size > 0;
+}
+
+export function toggleImageActualSize(): void {
+  const viewers = [...openViewers];
+  viewers[viewers.length - 1]?.toggleActualSize();
+}
+
 export function ZoomableImage({
   src,
   alt,
@@ -58,7 +73,41 @@ export function ZoomableImage({
   className?: string;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [zoom, setZoom] = useState<ZoomTransform>(IDENTITY_ZOOM);
+
+  useEffect(() => {
+    const handle: ViewerHandle = {
+      toggleActualSize: () => {
+        const image = imageRef.current;
+        setZoom((current) => {
+          if (current.scale !== FIT_SCALE || image === null) {
+            return IDENTITY_ZOOM;
+          }
+          const rendered = image.offsetWidth;
+          if (rendered === 0 || image.naturalWidth <= rendered) {
+            return IDENTITY_ZOOM;
+          }
+          return {
+            scale: Math.min(MAX_SCALE, image.naturalWidth / rendered),
+            x: 0,
+            y: 0,
+          };
+        });
+      },
+    };
+    openViewers.add(handle);
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab") event.preventDefault();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      openViewers.delete(handle);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, []);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -127,6 +176,7 @@ export function ZoomableImage({
       className="flex min-h-0 min-w-0 flex-1 items-center justify-center self-stretch"
     >
       <img
+        ref={imageRef}
         src={src}
         alt={alt}
         draggable={false}

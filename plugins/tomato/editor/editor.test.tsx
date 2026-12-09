@@ -673,7 +673,7 @@ describe("TasksEditor component", () => {
     expect(fireEvent.contextMenu(image)).toBe(false);
 
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Delete image" }),
+      await screen.findByRole("menuitem", { name: /^Delete image/ }),
     );
 
     await waitFor(() =>
@@ -681,6 +681,25 @@ describe("TasksEditor component", () => {
     );
     expect(onChange.mock.lastCall?.[0]).toContain("Before");
     expect(onChange.mock.lastCall?.[0]).toContain("After");
+  });
+
+  it("deletes an image with the X key while its menu is open", async () => {
+    const onChange = vi.fn();
+    const screen = render(
+      <TasksEditor
+        value={"Before\n\n![shot](https://example.com/a.png)\n\nAfter"}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.contextMenu(screen.container.querySelector(".tiptap img")!);
+    const item = await screen.findByRole("menuitem", {
+      name: /^Delete image/,
+    });
+    fireEvent.keyDown(item, { key: "x" });
+
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0]).not.toContain("![shot]"),
+    );
   });
 
   it("keeps the native menu for text and read-only images", () => {

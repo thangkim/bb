@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
@@ -595,6 +596,18 @@ export function TasksEditor({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [zoomedImage]);
 
+  const deleteMenuImage = () => {
+    const editor = editorRef.current;
+    if (!editor || !imageMenu) return;
+    editor
+      .chain()
+      .focus()
+      .setNodeSelection(imageMenu.pos)
+      .deleteSelection()
+      .run();
+    setImageMenu(null);
+  };
+
   const focusOnEmptyMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     if (readOnly) return;
     if (
@@ -686,7 +699,23 @@ export function TasksEditor({
             style={{ left: imageMenu?.x ?? 0, top: imageMenu?.y ?? 0 }}
           />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-40">
+        <DropdownMenuContent
+          align="start"
+          className="min-w-40"
+          onKeyDown={(event) => {
+            if (
+              event.key.toLowerCase() !== "x" ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            deleteMenuImage();
+          }}
+        >
           <DropdownMenuItem
             onSelect={() => {
               if (imageMenu) {
@@ -699,19 +728,11 @@ export function TasksEditor({
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
-            onSelect={() => {
-              const editor = editorRef.current;
-              if (!editor || !imageMenu) return;
-              editor
-                .chain()
-                .focus()
-                .setNodeSelection(imageMenu.pos)
-                .deleteSelection()
-                .run();
-            }}
+            onSelect={deleteMenuImage}
           >
             <Icon name="Trash2" className="size-3.5" />
             <span>Delete image</span>
+            <DropdownMenuShortcut>X</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
