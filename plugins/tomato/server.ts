@@ -5,6 +5,7 @@ import { registerAgentConfiguration } from "./agents";
 import { createStore, registerTasksApi } from "./api";
 import { registerAttachments } from "./attachments";
 import { registerAutoTrack } from "./auto-track";
+import { registerPropose } from "./propose";
 import { registerProjectBrief } from "./brief";
 import { registerTasksCli } from "./cli";
 import { registerDelegation } from "./delegate";
@@ -73,6 +74,7 @@ export default async function plugin(bb: BbPluginApi) {
   registerMentionAttach(bb, store);
   registerProjectBrief(bb, store);
   registerAutoTrack(bb, store);
+  registerPropose(bb, store);
   registerAgentConfiguration(bb, store, () => autoTrackEnabled);
   await registerLifecycle(bb, store);
 

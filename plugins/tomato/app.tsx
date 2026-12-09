@@ -11,6 +11,7 @@ import { AttachmentPreviewTab } from "./views/detail/attachments.js";
 import { TaskDirectiveCard, TaskEmbedPanel } from "./views/embed/index.js";
 import { ThreadLinksOverlay } from "./thread-links/dialog.js";
 import { openThreadLinks } from "./thread-links/store.js";
+import { openProposeTask, ProposeTaskOverlay } from "./propose/overlay.js";
 import { SplitAttachController } from "./split-attach/controller.js";
 import {
   isUntrackedSplitAvailable,
@@ -103,6 +104,23 @@ export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({
     id: "compose-anchor",
     component: ComposeAnchor,
+  });
+  app.slots.experimental_appOverlay({
+    id: "propose-task",
+    component: ProposeTaskOverlay,
+  });
+  app.slots.experimental_threadAction({
+    id: "create-task",
+    title: "Create Tomato task…",
+    icon: "ListPlus",
+    group: experimental_THREAD_ACTION_GROUPS.organize,
+    item: ({ thread }) => ({
+      label: "Create Tomato task…",
+      icon: "ListPlus",
+      run: () => {
+        openProposeTask(thread.id);
+      },
+    }),
   });
   app.slots.experimental_threadAction({
     id: "attach",
