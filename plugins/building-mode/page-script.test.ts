@@ -121,6 +121,53 @@ describe("building mode page script", () => {
     expect(root.querySelector(".editor")).toBeNull();
   });
 
+  it("offers parent and child chips that retarget the note and keep the draft", () => {
+    const messages: unknown[] = [];
+    const bridge: Bridge = { postMessage: (data) => messages.push(data) };
+    const rect = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 40, 20));
+    try {
+      activate(bridge);
+      document.body.innerHTML =
+        '<main><section id="card"><h1>Checkout</h1><button id="pay">Pay</button></section></main>';
+      button = requireElement(document.querySelector<HTMLButtonElement>("#pay"));
+      button.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, clientX: 10, clientY: 10 }),
+      );
+      const root = shadowRoot();
+      const chips = () =>
+        Array.from(root.querySelectorAll(".chip")).map((chip) => chip.textContent);
+      expect(chips()).toEqual(["main", "section#card"]);
+
+      const textarea = requireElement(root.querySelector("textarea"));
+      textarea.value = "Tighten spacing";
+      textarea.dispatchEvent(new Event("input"));
+      requireElement(
+        Array.from(root.querySelectorAll<HTMLElement>(".chip")).find(
+          (chip) => chip.textContent === "section#card",
+        ) ?? null,
+      ).click();
+
+      expect(root.querySelectorAll(".editor")).toHaveLength(1);
+      expect(root.querySelector(".target-tag")?.textContent).toBe("section");
+      expect(chips()).toEqual(["main", "h1", "button#pay"]);
+      const next = requireElement(root.querySelector("textarea"));
+      expect(next.value).toBe("Tighten spacing");
+      next.dispatchEvent(new Event("input"));
+      requireElement(root.querySelector<HTMLButtonElement>(".save")).click();
+
+      const annotation = messages
+        .map((message) => pageMessageSchema.parse(message))
+        .find((message) => message.type === "annotation");
+      expect(annotation).toMatchObject({
+        annotation: { element: { tagName: "section", selector: "#card" } },
+      });
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("edits an existing pin while inactive, preserves its identity, and cancels changes", () => {
     const messages: unknown[] = [];
     const bridge: Bridge = { postMessage: (data) => messages.push(data) };

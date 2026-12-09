@@ -156,6 +156,10 @@ export function installBuildingMode(
     textarea { box-sizing: border-box; display: block; width: calc(100% - 20px); min-height: 68px; max-height: 240px; resize: vertical; margin: 8px 10px 0; padding: 7px 9px; border: 1px solid var(--bb-border); border-radius: 7px; background: var(--bb-canvas); color: inherit; font: inherit; outline: none; }
     textarea::placeholder { color: var(--bb-muted-foreground); }
     textarea:focus { border-color: var(--bb-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--bb-ring) 12%, transparent); }
+    .relatives { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 72px; overflow-y: auto; padding: 8px 10px 0; }
+    .relatives-label { flex-shrink: 0; color: var(--bb-muted-foreground); font: 500 11px/18px var(--bb-font-sans, system-ui, sans-serif); }
+    .chip { height: 20px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding: 0 7px; border-color: var(--bb-border); border-radius: 999px; background: transparent; color: var(--bb-muted-foreground); font: 500 11px/18px var(--bb-font-mono, ui-monospace, monospace); }
+    .chip:hover { background: var(--bb-state-hover); color: var(--bb-popover-foreground); }
     .actions { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; min-width: 0; }
     button { flex-shrink: 0; white-space: nowrap; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; font: 500 12px/16px var(--bb-font-sans, system-ui, sans-serif); cursor: pointer; }
     button:focus-visible { outline: 2px solid var(--bb-ring); outline-offset: 1px; }
@@ -573,9 +577,46 @@ export function installBuildingMode(
     post({ type: "annotation-update", id: annotation.id, comment: trimmed });
   }
 
+  function chipLabel(element: Element): string {
+    const id = element.id.length > 0 ? `#${element.id}` : "";
+    const className = Array.from(element.classList).find(
+      (name) => !name.startsWith(attributePrefix),
+    );
+    return `${element.tagName.toLowerCase()}${id.length > 0 ? id : className === undefined ? "" : `.${className}`}`;
+  }
+
+  function relativesOf(element: Element): {
+    ancestors: Element[];
+    children: Element[];
+    hiddenChildren: number;
+  } {
+    const ancestors: Element[] = [];
+    let current = element.parentElement;
+    while (
+      current !== null &&
+      current !== document.body &&
+      current !== document.documentElement &&
+      ancestors.length < 3
+    ) {
+      ancestors.unshift(current);
+      current = current.parentElement;
+    }
+    const visibleChildren = Array.from(element.children).filter((child) => {
+      if (child === host) return false;
+      const rect = child.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    });
+    return {
+      ancestors,
+      children: visibleChildren.slice(0, 8),
+      hiddenChildren: Math.max(0, visibleChildren.length - 8),
+    };
+  }
+
   function openEditor(
     element: Element,
     annotation: PinnedAnnotation | null = null,
+    draft = "",
   ): void {
     closeEditor();
     showHover(element);
@@ -608,7 +649,7 @@ export function installBuildingMode(
     textarea.placeholder = "What should change?";
     textarea.rows = 3;
     textarea.maxLength = 4000;
-    textarea.value = annotation?.comment ?? "";
+    textarea.value = annotation?.comment ?? draft;
     textarea.setAttribute("aria-label", "Annotation comment");
     const submit = () =>
       annotation === null
@@ -635,7 +676,40 @@ export function installBuildingMode(
       actions.append(deleteButton, copy);
     }
     actions.append(cancel, save);
-    panel.append(header, textarea, actions);
+    panel.append(header);
+    if (annotation === null) {
+      const relatives = relativesOf(element);
+      if (relatives.ancestors.length + relatives.children.length > 0) {
+        const row = part("div", "relatives");
+        row.setAttribute("aria-label", "Nearby elements");
+        const addGroup = (label: string, elements: Element[]) => {
+          if (elements.length === 0) return;
+          const groupLabel = part("span", "relatives-label");
+          groupLabel.textContent = label;
+          row.append(groupLabel);
+          for (const related of elements) {
+            const chip = part("button", "chip");
+            chip.textContent = chipLabel(related);
+            chip.title = `Select ${elementName(related)}`;
+            chip.addEventListener("mouseenter", () => showHover(related));
+            chip.addEventListener("mouseleave", () => showHover(element));
+            chip.addEventListener("click", () =>
+              openEditor(related, null, textarea.value),
+            );
+            row.append(chip);
+          }
+        };
+        addGroup("Parents", relatives.ancestors);
+        addGroup("Children", relatives.children);
+        if (relatives.hiddenChildren > 0) {
+          const more = part("span", "relatives-label");
+          more.textContent = `+${relatives.hiddenChildren}`;
+          row.append(more);
+        }
+        panel.append(row);
+      }
+    }
+    panel.append(textarea, actions);
     root.append(panel);
     editor = panel;
     const panelRect = panel.getBoundingClientRect();

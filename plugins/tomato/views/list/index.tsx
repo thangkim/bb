@@ -13,7 +13,7 @@ import {
 } from "../../shell/collapse-state.js";
 import { NewProjectDialog } from "../manage/new-project-dialog.js";
 import { DetailToasts, useDetailToasts } from "../detail/toast.js";
-import { InTopbar, InTopbarStart } from "../../shell/topbar-slot.js";
+import { InTopbar } from "../../shell/topbar-slot.js";
 import { EmptyState } from "../../components/empty-state.js";
 import { Button } from "@/components/ui/button";
 import { DelayedLoading } from "@/components/ui/delayed-loading";
@@ -45,12 +45,6 @@ import {
 import { groupProjectsByStatus, STATUS_LABELS } from "./lib.js";
 import { useProjectEdits } from "./use-project-edits.js";
 import { ProjectRow } from "./row.js";
-import {
-  loadListGrouping,
-  storeListGrouping,
-  type ListGrouping,
-} from "./grouping-preference.js";
-import { GroupingToggle, ThreadsList } from "./threads-list.js";
 import { PROJECT_DRAG_TYPE, useMoveTaskToProject } from "../tasks/move-task.js";
 import {
   useBusyThreadIds,
@@ -105,11 +99,6 @@ export function ListView({ activeOnly = false }: ListViewProps) {
   const setFilters = (next: ListFilterState) =>
     updatePreference({ filters: next, sort });
   const setSort = (next: TaskSort) => updatePreference({ filters, sort: next });
-  const [grouping, setGrouping] = useState<ListGrouping>(loadListGrouping);
-  const changeGrouping = (next: ListGrouping) => {
-    storeListGrouping(next);
-    setGrouping(next);
-  };
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [collapsedStatuses, toggleStatusCollapsed] = usePersistedToggleSet(
     COLLAPSED_STATUSES_STORAGE_KEY,
@@ -249,14 +238,6 @@ export function ListView({ activeOnly = false }: ListViewProps) {
         />
       );
     }
-  } else if (grouping === "threads") {
-    body = (
-      <ThreadsList
-        projects={visibleProjects}
-        threadsByProject={projectThreads.data}
-        busyThreadIds={busyThreadIds}
-      />
-    );
   } else {
     body = groups.map((group) => {
       const collapsed = collapsedStatuses.has(group.status);
@@ -264,6 +245,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
         <section
           key={group.status}
           data-status-section={group.status}
+          className="pb-4"
           onDragOver={(event) => event.preventDefault()}
           onDrop={handleDrop(group.status)}
         >
@@ -272,7 +254,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
             data-status-group-header={group.status}
             aria-expanded={!collapsed}
             onClick={() => toggleStatusCollapsed(group.status)}
-            className="sticky top-0 z-20 isolate flex w-full cursor-pointer bg-sidebar items-center gap-2 px-3.5 pb-1.5 pt-6 text-left text-xs font-normal text-muted-foreground"
+            className="sticky top-0 z-20 isolate flex w-full cursor-pointer bg-sidebar items-center gap-2 px-3.5 pb-1.5 pt-2 text-left text-xs font-normal text-muted-foreground"
           >
             {STATUS_LABELS[group.status]}
           </button>
@@ -307,35 +289,28 @@ export function ListView({ activeOnly = false }: ListViewProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <InTopbarStart>
-        <GroupingToggle grouping={grouping} onChange={changeGrouping} />
-      </InTopbarStart>
       <InTopbar>
-        {grouping === "projects" ? (
-          <ActionTooltip
-            label={
+        <ActionTooltip
+          label={allExpanded ? "Collapse all projects" : "Expand all projects"}
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-6 shrink-0 text-muted-foreground hover:text-foreground max-md:pointer-coarse:size-9"
+            aria-label={
               allExpanded ? "Collapse all projects" : "Expand all projects"
             }
+            disabled={visibleProjectIds.length === 0}
+            onClick={toggleAll}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-6 shrink-0 text-muted-foreground hover:text-foreground max-md:pointer-coarse:size-9"
-              aria-label={
-                allExpanded ? "Collapse all projects" : "Expand all projects"
-              }
-              disabled={visibleProjectIds.length === 0}
-              onClick={toggleAll}
-            >
-              <HugeiconsIcon
-                icon={allExpanded ? UnfoldLessIcon : UnfoldMoreIcon}
-                aria-hidden
-                className="size-4"
-              />
-            </Button>
-          </ActionTooltip>
-        ) : null}
+            <HugeiconsIcon
+              icon={allExpanded ? UnfoldLessIcon : UnfoldMoreIcon}
+              aria-hidden
+              className="size-4"
+            />
+          </Button>
+        </ActionTooltip>
         <ListFilterMenu
           filters={filters}
           onChange={setFilters}

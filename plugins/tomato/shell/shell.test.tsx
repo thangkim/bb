@@ -772,30 +772,23 @@ describe("tasks app shell", () => {
     }
   });
 
-  it("shows the grouping toggle on project pages and a breadcrumb only on task pages", async () => {
-    window.localStorage.removeItem("bb-tomato:list-grouping");
+  it("shows an All breadcrumb on project and task pages", async () => {
     const projectSlot = renderSlot(
       app.navPanels[0]!,
       { subPath: PROJECT_ID },
       { rpc: seededRpc({ listBbProjects: () => ({ bbProjects: [] }) }) },
     );
-    const grouping = await projectSlot.findByRole("group", {
-      name: "Group by",
+    const projectCrumbs = await projectSlot.findByRole("navigation", {
+      name: "Breadcrumb",
     });
-    await projectSlot.findByText("Tasks Plugin");
-    expect(
-      projectSlot.queryByRole("navigation", { name: "Breadcrumb" }),
-    ).toBeNull();
-    fireEvent.click(within(grouping).getByRole("button", { name: "Threads" }));
-    expect(window.localStorage.getItem("bb-tomato:list-grouping")).toBe(
-      "threads",
-    );
+    expect(projectSlot.queryByRole("group", { name: "Group by" })).toBeNull();
+    await within(projectCrumbs).findByRole("button", { name: "Tasks Plugin" });
+    fireEvent.click(within(projectCrumbs).getByRole("button", { name: "All" }));
     expect(projectSlot.navigateCalls).toContainEqual({
       method: "toPluginPanel",
       path: "tasks",
       options: { subPath: "all" },
     });
-    window.localStorage.removeItem("bb-tomato:list-grouping");
     cleanup();
 
     const taskSlot = renderSlot(
@@ -910,7 +903,7 @@ describe("tasks app shell", () => {
       { subPath: "all" },
       { rpc: seededRpc() },
     );
-    await slot.findByRole("group", { name: "Group by" });
+    await slot.findByText("Tasks Plugin");
     fireEvent.keyDown(window, { key: "c" });
     await slot.findByRole("dialog");
     fireEvent.keyDown(window, { key: "c" });

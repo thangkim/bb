@@ -6,12 +6,7 @@ import type { ResolvedTasksRoute, TaskViewMode, TasksRoute } from "./routes.js";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { TopbarSlotOutlet, TopbarStartOutlet } from "./topbar-slot.js";
-import { GroupingToggle } from "../views/list/threads-list.js";
-import {
-  storeListGrouping,
-  type ListGrouping,
-} from "../views/list/grouping-preference.js";
+import { TopbarSlotOutlet } from "./topbar-slot.js";
 
 interface PagerPosition {
   index: number;
@@ -163,7 +158,7 @@ export function TasksTopbar({
   const breadcrumb = (() => {
     switch (route.kind) {
       case "all":
-        return <TopbarStartOutlet />;
+        return <span className="whitespace-nowrap font-semibold">All</span>;
       case "active":
         return (
           <span className="flex items-center gap-1.5">
@@ -173,7 +168,6 @@ export function TasksTopbar({
             <span className="hidden text-xs font-normal text-muted-foreground @md:inline">
               agents working now
             </span>
-            <TopbarStartOutlet />
           </span>
         );
       case "manage":
@@ -189,13 +183,26 @@ export function TasksTopbar({
         );
       case "project":
         return (
-          <GroupingToggle
-            grouping="projects"
-            onChange={(grouping: ListGrouping) => {
-              storeListGrouping(grouping);
-              onNavigate({ kind: "all" });
-            }}
-          />
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-1.5"
+          >
+            {allProjectsCrumb}
+            {project ? (
+              <>
+                {crumbSeparator}
+                <button
+                  type="button"
+                  className="flex min-w-0 cursor-pointer items-center text-muted-foreground hover:text-foreground"
+                  onClick={() =>
+                    onNavigate({ kind: "project", projectId: project.id })
+                  }
+                >
+                  <span className="truncate font-medium">{project.name}</span>
+                </button>
+              </>
+            ) : null}
+          </nav>
         );
       case "task":
         return (

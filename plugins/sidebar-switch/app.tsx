@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { definePluginApp, useSdk } from "@get-bb/plugin-sdk/app";
 import {
   SIDEBAR_BODY_SELECTOR,
+  SIDEBAR_HEADER_SLOT_SELECTOR,
   SIDEBAR_TOP_RESERVE_ROW_SELECTOR,
 } from "@thangkim/bb-host-dom";
 import {
@@ -17,18 +18,35 @@ const TABS: readonly { id: SidebarSwitchTab; label: string }[] = [
   { id: "threads", label: "Threads" },
 ];
 
+function useHiddenChrome(tab: SidebarSwitchTab): void {
+  useEffect(() => {
+    const rules = [
+      `${SIDEBAR_HEADER_SLOT_SELECTOR} { display: none !important; }`,
+    ];
+    if (tab === "threads") {
+      rules.push(
+        `${SIDEBAR_TOP_RESERVE_ROW_SELECTOR} { display: none !important; }`,
+      );
+    }
+    const style = document.createElement("style");
+    style.textContent = rules.join("\n");
+    document.head.append(style);
+    return () => style.remove();
+  }, [tab]);
+}
+
 function useSwitchHost(): HTMLElement | null {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const element = document.createElement("div");
-    element.className = "px-2 pb-1.5";
+    element.className = "px-2 pt-2 pb-1";
     element.dataset.sidebarSwitch = "";
     const attach = (): boolean => {
       const row = document.querySelector<HTMLElement>(
         `${SIDEBAR_BODY_SELECTOR} ${SIDEBAR_TOP_RESERVE_ROW_SELECTOR}, ${SIDEBAR_TOP_RESERVE_ROW_SELECTOR}`,
       );
       if (row === null) return false;
-      if (row.nextElementSibling !== element) row.after(element);
+      if (row.previousElementSibling !== element) row.before(element);
       setHost(element);
       return true;
     };
@@ -51,6 +69,7 @@ function SidebarSwitch() {
   const host = useSwitchHost();
   const [tab, setTab] = useState<SidebarSwitchTab>("projects");
   const [revision, setRevision] = useState(0);
+  useHiddenChrome(tab);
 
   const refresh = useCallback(async () => {
     const { preferences } = await sdk.system.uiPreferences.list();
