@@ -78,6 +78,14 @@ export function copyOpenAnnotation(): void {
   installedController()?.copyPrompt();
 }
 
+export function canSubmitOpenAnnotation(): boolean {
+  return installedController()?.canSubmitEditor() ?? false;
+}
+
+export function submitOpenAnnotation(): void {
+  installedController()?.submitEditor();
+}
+
 export function requestAppAnnotationToggle(): void {
   for (const listener of toggleListeners) listener();
 }

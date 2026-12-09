@@ -22,7 +22,11 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { subscribeBodyMutations } from "../body-mutations";
-import { PANE_SELECTOR, TITLE_BAR_SELECTOR } from "@thangkim/bb-host-dom";
+import {
+  PANE_SELECTOR,
+  TITLE_BAR_SELECTOR,
+  isEditableTarget,
+} from "@thangkim/bb-host-dom";
 import {
   BAR_ATTRIBUTE,
   BAR_HOST_ATTRIBUTE,
@@ -50,8 +54,10 @@ import {
   StripLinkedWork,
   ThreadStateIcon,
   UPRIGHT_VERTICAL_TEXT_CLASS,
+  hasOpenPreview,
   isThreadRunning,
   paneLabel,
+  restoreOpenPreview,
 } from "./chip";
 import { installBridgedDividerDrag } from "./bridged-divider";
 import { installChromeInsets } from "./chrome-insets";
@@ -587,6 +593,15 @@ export default definePluginApp((app) => {
         null;
       restorePane(paneId, threadId, latestNavigate);
     },
+  });
+
+  app.commands.register({
+    id: "open-previewed-thread",
+    title: "Panes: open thread shown in minimized preview",
+    defaultShortcut: { key: "f", alt: true },
+    isAvailable: () =>
+      hasOpenPreview() && !isEditableTarget(document.activeElement),
+    run: restoreOpenPreview,
   });
 
   app.commands.register({

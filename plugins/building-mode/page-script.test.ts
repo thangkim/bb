@@ -192,9 +192,8 @@ describe("building mode page script", () => {
     edit.dispatchEvent(new Event("input"));
     expect(root.querySelector<HTMLButtonElement>(".save")?.disabled).toBe(true);
     edit.value = "Updated";
-    edit.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true }),
-    );
+    expect(installedController()?.canSubmitEditor()).toBe(true);
+    expect(installedController()?.submitEditor()).toBe(true);
     expect(messages.at(-1)).toEqual({
       type: "annotation-update",
       id: created.annotation.id,

@@ -8,9 +8,11 @@ import { useAnnotationSession } from "./annotation-session.js";
 import {
   appAnnotationTarget,
   canCopyOpenAnnotation,
+  canSubmitOpenAnnotation,
   copyOpenAnnotation,
   onAppAnnotationToggle,
   requestAppAnnotationToggle,
+  submitOpenAnnotation,
 } from "./app-target.js";
 import { AnnotationMentionPreviewOverlay } from "./mention-preview.js";
 
@@ -21,6 +23,14 @@ export const copyAnnotationPromptCommand: PluginCommandRegistration = {
   defaultShortcut: { key: "c", control: true },
   isAvailable: canCopyOpenAnnotation,
   run: copyOpenAnnotation,
+};
+
+export const submitAnnotationCommand: PluginCommandRegistration = {
+  id: "submit-annotation",
+  title: "Add annotation to prompt",
+  defaultShortcut: { key: "Enter", mod: true },
+  isAvailable: canSubmitOpenAnnotation,
+  run: submitOpenAnnotation,
 };
 
 export function AppAnnotationsOverlay() {
@@ -71,4 +81,5 @@ export default definePluginApp((app) => {
     run: requestAppAnnotationToggle,
   });
   app.commands.register(copyAnnotationPromptCommand);
+  app.commands.register(submitAnnotationCommand);
 });

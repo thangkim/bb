@@ -9,7 +9,10 @@ import {
   PopoverTrigger,
 } from "@bb/shared-ui/popover";
 import { cn } from "@bb/shared-ui/lib/utils";
-import { CLOSE_PANE_BUTTON_SELECTOR } from "@thangkim/bb-host-dom";
+import {
+  CLOSE_PANE_BUTTON_SELECTOR,
+  isEditableTarget,
+} from "@thangkim/bb-host-dom";
 import {
   usePaneLinkedWork,
   type LinkedWorkPriority,
@@ -23,6 +26,16 @@ const PRIORITY_TEXT_CLASS: Record<LinkedWorkPriority, string> = {
   low: "text-muted-foreground",
   none: "text-muted-foreground",
 };
+
+let openPreviewRestore: (() => void) | null = null;
+
+export function hasOpenPreview(): boolean {
+  return openPreviewRestore !== null;
+}
+
+export function restoreOpenPreview(): void {
+  openPreviewRestore?.();
+}
 
 export const HOVER_OPEN_DELAY_MS = 300;
 export const HOVER_CLOSE_DELAY_MS = 250;
@@ -156,6 +169,40 @@ export function MinimizedChip({
     },
     [],
   );
+
+  const onRestoreRef = useRef(onRestore);
+  onRestoreRef.current = onRestore;
+
+  useEffect(() => {
+    if (!open) return;
+    const restore = () => {
+      replyFocused.current = false;
+      setOpen(false);
+      onRestoreRef.current();
+    };
+    openPreviewRestore = restore;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== "f" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.repeat ||
+        event.defaultPrevented ||
+        isEditableTarget(event.target)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      restore();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (openPreviewRestore === restore) openPreviewRestore = null;
+    };
+  }, [open]);
 
   const schedule = (next: boolean, delay: number) => {
     if (timer.current !== null) clearTimeout(timer.current);

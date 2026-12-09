@@ -15,6 +15,8 @@ export interface AnnotationController {
   clear(): AnnotationPageState;
   canCopyPrompt(): boolean;
   copyPrompt(): boolean;
+  canSubmitEditor(): boolean;
+  submitEditor(): boolean;
   dispose(): void;
 }
 
@@ -470,7 +472,10 @@ export function installBuildingMode(
     editor?.remove();
     editor = null;
     openEdit = null;
+    submitOpenEditor = null;
   }
+
+  let submitOpenEditor: { canSubmit(): boolean; submit(): void } | null = null;
 
   function copyLabel(): string {
     return annotations.length > 1
@@ -656,6 +661,10 @@ export function installBuildingMode(
       annotation === null
         ? commit(element, textarea.value)
         : update(annotation, textarea.value);
+    submitOpenEditor = {
+      canSubmit: () => textarea.value.trim().length > 0,
+      submit,
+    };
     const actions = part("div", "actions");
     const cancel = part("button", "cancel");
     cancel.textContent = "Cancel";
@@ -735,9 +744,6 @@ export function installBuildingMode(
       if (event.key === "Escape") {
         event.preventDefault();
         closeEditor();
-      } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        submit();
       }
     });
     cancel.addEventListener("click", () => closeEditor());
@@ -876,6 +882,14 @@ export function installBuildingMode(
     clear,
     canCopyPrompt: () => annotations.length > 0,
     copyPrompt: copyPrompts,
+    canSubmitEditor: () => submitOpenEditor?.canSubmit() ?? false,
+    submitEditor: () => {
+      if (submitOpenEditor === null || !submitOpenEditor.canSubmit()) {
+        return false;
+      }
+      submitOpenEditor.submit();
+      return true;
+    },
     dispose,
   };
   Reflect.set(globalThis, ANNOTATION_CONTROLLER_KEY, controller);

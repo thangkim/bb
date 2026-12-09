@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { definePluginApp, useSdk } from "@get-bb/plugin-sdk/app";
 import {
@@ -64,6 +64,8 @@ function useSwitchHost(): HTMLElement | null {
   return host;
 }
 
+let activeSelect: ((tab: SidebarSwitchTab) => Promise<void>) | null = null;
+
 function SidebarSwitch() {
   const sdk = useSdk();
   const host = useSwitchHost();
@@ -98,6 +100,16 @@ function SidebarSwitch() {
       await refresh().catch(() => {});
     }
   };
+
+  const selectRef = useRef(select);
+  selectRef.current = select;
+  useEffect(() => {
+    const run = (next: SidebarSwitchTab) => selectRef.current(next);
+    activeSelect = run;
+    return () => {
+      if (activeSelect === run) activeSelect = null;
+    };
+  }, []);
 
   if (host === null) return null;
   return createPortal(
@@ -134,5 +146,19 @@ export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({
     id: "sidebar-switch",
     component: SidebarSwitch,
+  });
+  app.commands.register({
+    id: "show-projects",
+    title: "Sidebar: show Projects list",
+    defaultShortcut: { key: "1", alt: true },
+    isAvailable: () => activeSelect !== null,
+    run: () => activeSelect?.("projects"),
+  });
+  app.commands.register({
+    id: "show-threads",
+    title: "Sidebar: show Threads list",
+    defaultShortcut: { key: "2", alt: true },
+    isAvailable: () => activeSelect !== null,
+    run: () => activeSelect?.("threads"),
   });
 });
