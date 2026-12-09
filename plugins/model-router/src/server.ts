@@ -189,7 +189,7 @@ export default async function plugin(bb: BbPluginApi) {
           skills: [SKILL],
           instructions: ORCHESTRATOR_INSTRUCTIONS,
         }
-      : { tools: [], skills: [SKILL] },
+      : { tools: [], skills: [] },
   );
 
   bb.experimental_hooks.on("message.dispatch", async (context) => {

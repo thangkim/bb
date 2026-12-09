@@ -392,7 +392,7 @@ function ModelRouterSettings() {
 export default definePluginApp((app) => {
   app.composer.customize({
     id: "model-router",
-    scopes: ["thread", "new-thread"],
+    scopes: ["new-thread"],
     sendMenu: [sendRoutedItem],
     banners: [{ id: "rpc-bridge", chrome: "bare", component: RpcBridge }],
   });
