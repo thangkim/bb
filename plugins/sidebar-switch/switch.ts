@@ -1,5 +1,5 @@
 export const PROJECTS_PROVIDER = "tomato/tomato-list";
-export const THREADS_PROVIDER = "thread-list/thread-list";
+export const THREADS_PROVIDER = "chat-sidebar/chats";
 export const PROVIDER_KEY = "sidebar.threadListProvider";
 
 export type SidebarSwitchTab = "projects" | "threads";

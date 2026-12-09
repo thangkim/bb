@@ -7,7 +7,7 @@ import {
 } from "./switch";
 
 describe("sidebar switch providers", () => {
-  it("maps the bundled list to Threads and anything else to Projects", () => {
+  it("maps the Chats list to Threads and anything else to Projects", () => {
     expect(tabForProvider(THREADS_PROVIDER)).toBe("threads");
     expect(tabForProvider(PROJECTS_PROVIDER)).toBe("projects");
     expect(tabForProvider("__automatic__")).toBe("projects");
