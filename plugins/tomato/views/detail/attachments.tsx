@@ -16,7 +16,6 @@ import {
 import type { Attachment } from "../../shared/contract.js";
 import { errorMessage } from "../../shared/errors.js";
 import { formatFileSize } from "../activity/time.js";
-import { ConfirmDialog } from "../../components/confirm-dialog.js";
 import { EmptyState } from "../../components/empty-state.js";
 import {
   Dialog,
@@ -25,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
+import { ZoomableImage } from "../../components/zoomable-image.js";
 
 let tokenPromise: Promise<string> | null = null;
 
@@ -315,17 +315,16 @@ function Lightbox({
     <div
       role="dialog"
       aria-label={attachment.fileName}
-      className="fixed inset-0 z-50 flex items-center justify-center p-8"
+      className="fixed inset-0 z-50 flex flex-col items-center gap-3 overflow-hidden p-8"
       style={{ background: "color-mix(in oklab, var(--ink) 60%, transparent)" }}
       onClick={onClose}
     >
-      <img
+      <ZoomableImage
         src={attachmentDownloadUrl(attachment.id)}
         alt={attachment.fileName}
-        className="max-h-full max-w-full rounded-md shadow-md"
-        onClick={(event) => event.stopPropagation()}
+        className="rounded-md shadow-md"
       />
-      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-md bg-popover/90 px-3 py-1.5 text-xs text-popover-foreground shadow-md">
+      <div className="relative z-10 flex max-w-full shrink-0 items-center gap-2 rounded-md bg-popover/90 px-3 py-1.5 text-xs text-popover-foreground shadow-md">
         <span className="max-w-72 truncate">{attachment.fileName}</span>
         <span className="text-muted-foreground">
           {formatFileSize(attachment.sizeBytes)}
@@ -341,198 +340,5 @@ function Lightbox({
       </button>
     </div>,
     document.body,
-  );
-}
-
-function RemovalSpinner() {
-  return (
-    <span
-      role="status"
-      aria-label="Removing"
-      className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
-    />
-  );
-}
-
-export function AttachmentsGrid({
-  attachments,
-  onRemove,
-  onError,
-}: {
-  attachments: Attachment[];
-  onRemove: (attachment: Attachment) => Promise<void>;
-  onError: (message: string) => void;
-}) {
-  const [preview, setPreview] = useState<Attachment | null>(null);
-  const openInPanel = useOpenAttachmentInPanel();
-  const [confirm, setConfirm] = useState<Attachment | null>(null);
-  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
-
-  const requestRemove = (attachment: Attachment) => setConfirm(attachment);
-
-  const performRemove = async (attachment: Attachment) => {
-    setConfirm(null);
-    setPreview((current) => (current?.id === attachment.id ? null : current));
-    setPending((current) => new Set(current).add(attachment.id));
-    try {
-      await onRemove(attachment);
-    } catch (error) {
-      onError(errorMessage(error));
-    } finally {
-      setPending((current) => {
-        const next = new Set(current);
-        next.delete(attachment.id);
-        return next;
-      });
-    }
-  };
-
-  if (attachments.length === 0) return null;
-
-  const files = attachments.filter((attachment) => !attachment.isImage);
-  const images = attachments.filter((attachment) => attachment.isImage);
-
-  const removeButton = (attachment: Attachment, variant: "image" | "file") => {
-    const busy = pending.has(attachment.id);
-    const base =
-      variant === "image"
-        ? "absolute right-1 top-1 z-10 rounded-full bg-black/55 p-0.5 text-white transition-colors hover:bg-black/70 disabled:opacity-70"
-        : "shrink-0 rounded p-0.5 text-muted-foreground hover:bg-state-hover hover:text-foreground disabled:opacity-70";
-    return (
-      <button
-        type="button"
-        aria-label={`Remove ${attachment.fileName}`}
-        disabled={busy}
-        className={base}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (!busy) requestRemove(attachment);
-        }}
-      >
-        {busy ? <RemovalSpinner /> : <Icon name="X" className="size-3" />}
-      </button>
-    );
-  };
-
-  const fileCardLabel = (attachment: Attachment) => (
-    <>
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-secondary text-muted-foreground">
-        <Icon name="File" className="size-3.5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block max-w-48 truncate">{attachment.fileName}</span>
-        <span className="block text-2xs text-muted-foreground">
-          {formatFileSize(attachment.sizeBytes)}
-        </span>
-      </span>
-    </>
-  );
-
-  const fileCard = (attachment: Attachment) => (
-    <div
-      key={attachment.id}
-      className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm shadow-2xs"
-    >
-      {canPreviewAttachment(attachment) ? (
-        <>
-          <button
-            type="button"
-            aria-label={`Open ${attachment.fileName}`}
-            className="flex min-w-0 items-center gap-2 rounded-sm text-left hover:bg-state-hover"
-            onClick={() => {
-              if (!openInPanel(attachment)) setPreview(attachment);
-            }}
-          >
-            {fileCardLabel(attachment)}
-          </button>
-          <a
-            href={attachmentDownloadUrl(attachment.id)}
-            download={attachment.fileName}
-            aria-label={`Download ${attachment.fileName}`}
-            title="Download"
-            className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-state-hover hover:text-foreground"
-          >
-            <Icon name="Download" className="size-3" />
-          </a>
-        </>
-      ) : (
-        <a
-          href={attachmentDownloadUrl(attachment.id)}
-          download={attachment.fileName}
-          className="flex min-w-0 items-center gap-2 rounded-sm hover:bg-state-hover"
-        >
-          {fileCardLabel(attachment)}
-        </a>
-      )}
-      {removeButton(attachment, "file")}
-    </div>
-  );
-
-  const imageTile = (attachment: Attachment) => (
-    <div
-      key={attachment.id}
-      className="group relative overflow-hidden rounded-md border border-border shadow-2xs"
-    >
-      <button
-        type="button"
-        className="block"
-        title={`${attachment.fileName} · ${formatFileSize(attachment.sizeBytes)}`}
-        onClick={() => setPreview(attachment)}
-      >
-        <img
-          src={attachmentDownloadUrl(attachment.id)}
-          alt={attachment.fileName}
-          className="block h-24 w-36 object-cover transition-opacity group-hover:opacity-90"
-        />
-        <span
-          className="absolute inset-x-0 bottom-0 truncate px-1.5 py-0.5 text-left text-2xs opacity-0 transition-opacity group-hover:opacity-100"
-          style={{
-            background: "color-mix(in oklab, var(--ink) 55%, transparent)",
-            color: "var(--canvas)",
-          }}
-        >
-          {attachment.fileName}
-        </span>
-      </button>
-      {removeButton(attachment, "image")}
-    </div>
-  );
-
-  return (
-    <div className="flex flex-col gap-2">
-      {files.length > 0 ? (
-        <div className="flex flex-wrap items-start gap-2">
-          {files.map(fileCard)}
-        </div>
-      ) : null}
-      {images.length > 0 ? (
-        <div className="flex flex-wrap items-start gap-2">
-          {images.map(imageTile)}
-        </div>
-      ) : null}
-      {preview ? (
-        <AttachmentPreview
-          attachment={preview}
-          onClose={() => setPreview(null)}
-        />
-      ) : null}
-      <ConfirmDialog
-        open={confirm !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirm(null);
-        }}
-        title="Remove attachment?"
-        description={
-          confirm
-            ? `"${confirm.fileName}" will be permanently removed. Any references in the task description will be removed too. This cannot be undone.`
-            : ""
-        }
-        confirmLabel="Remove"
-        onConfirm={() => {
-          if (confirm) void performRemove(confirm);
-        }}
-      />
-    </div>
   );
 }

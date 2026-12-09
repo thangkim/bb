@@ -98,7 +98,7 @@ machine; pass `--machine <id-or-name>` to target another enrolled machine.
 | `bb tomato move <key-or-id> --project <prefix>` | Move a task into another project. It gets the next key there and keeps comments, attachments, and threads; labels from the old project are removed. |
 | `bb tomato reorder <key-or-id>`                 | Move a task `--after`/`--before` another task in the same project; with neither, it moves to the end.                                      |
 | `bb tomato comment <key-or-id>`                 | Add a Markdown comment from inline text or a file; optionally notify the latest responding task agent.                                     |
-| `bb tomato attachment add\|get\|list\|remove`   | Add, fetch, list, or remove task, comment, or project (`--project <prefix>`) attachments. Referenced attachments require `remove --remove-references`. |
+| `bb tomato attachment add\|get\|list\|remove` | Add, fetch, list, or remove task, comment, or project (`--project <prefix>`) attachments. Files live inside the description: images inline, other files as links, with the alt or link text as the caption; the paperclip inserts at the caret. Dispatch prompts list each file's caption and nearest heading plus a text file's first line. Files removed from the text stay stored and appear in `attachment list`. Referenced attachments require `remove --remove-references`. |
 | `bb tomato preset list\|create\|update\|delete` | Manage reusable agent execution presets.                                                                                                   |
 | `bb tomato delegate <key>`                      | Start and attach a new agent thread using a preset.                                                                                        |
 | `bb tomato attach <key-or-id>`                  | Attach the current bb thread to a task when it was not delegated from Tasks.                                                               |
@@ -179,10 +179,11 @@ above or below another task to change their order.
 
 Threads attached to a task or project are listed by latest activity, most
 recent first. Drag a thread onto a task or a project row to move it there: it
-is attached to the target and detached from where it was. Dragging the task or
-project chip in a thread's header works like dragging the thread's title: drop
-it on a pane edge to split, or on a task or project to move the open thread
-there.
+is attached to the target and detached from where it was. You can also drag
+the thread's title or the task or project chip in a thread's header: drop it on
+a pane edge to split, or on a task or project to move the open thread there. A
+title drag detaches the thread from the work its header chip shows; a thread
+with no Tomato work is only attached.
 
 The list remembers which status sections you collapsed and which project rows
 you expanded, and the navigation sidebar remembers which folders you collapsed.
@@ -291,6 +292,10 @@ priority, due date, description, task checklist, and project-level threads.
 Sending the mention gives the agent the task's description, done state,
 priority, labels, the project's other tasks, attachments, recent comments, attached threads, and CLI
 action contract as context. Tasks linked to the current bb project rank first.
+
+Click a sent task or project mention pill in a thread to open that task or
+project in the Tomato panel in the left sidebar. Pills inside the composer stay
+plain so you can edit around them.
 
 Inside a task description or comment, `@` also inserts a task pill. These
 references are stored in Markdown as `[PROD-1](bbtask://PROD-1)`, so they remain

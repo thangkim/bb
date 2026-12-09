@@ -1,4 +1,4 @@
-import type { Attachment, Comment, Task } from "../db";
+import type { Comment, Task } from "../db";
 import { displayName } from "./display-name";
 
 export function formatProjectTasks(tasks: readonly Task[]): string {
@@ -11,15 +11,34 @@ export function formatProjectTasks(tasks: readonly Task[]): string {
     .join("\n");
 }
 
+export interface PromptAttachment {
+  id: string;
+  fileName: string;
+  caption: string | null;
+  heading: string | null;
+  preview: string | null;
+}
+
+function referenceSuffix(attachment: PromptAttachment): string {
+  if (attachment.caption === null) return "";
+  const caption = attachment.caption ? ` · "${attachment.caption}"` : "";
+  const where = attachment.heading
+    ? `in description, under "${attachment.heading}"`
+    : "in description";
+  return `${caption} (${where})`;
+}
+
 export function formatAttachments(
-  attachments: readonly Pick<Attachment, "id" | "fileName">[],
+  attachments: readonly PromptAttachment[],
 ): string {
   if (attachments.length === 0) return "None.";
   return attachments
-    .map(
-      (attachment) =>
-        `- ${attachment.fileName} · ${attachment.id}\n` +
+    .map((attachment) =>
+      [
+        `- ${attachment.fileName}${referenceSuffix(attachment)} · ${attachment.id}`,
+        ...(attachment.preview ? [`  First line: ${attachment.preview}`] : []),
         `  Fetch with: bb tomato attachment get ${attachment.id} --out <path>`,
+      ].join("\n"),
     )
     .join("\n");
 }

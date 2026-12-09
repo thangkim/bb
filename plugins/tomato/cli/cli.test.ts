@@ -290,7 +290,14 @@ describe("bb tomato CLI", () => {
       ]),
     );
     stdout(
-      await harness.runCli(["project", "create", "--name", "Next", "--prefix", "NXT"]),
+      await harness.runCli([
+        "project",
+        "create",
+        "--name",
+        "Next",
+        "--prefix",
+        "NXT",
+      ]),
     );
     for (const title of ["Draft", "Review"]) {
       stdout(
@@ -323,8 +330,16 @@ describe("bb tomato CLI", () => {
       stdout(await harness.runCli(["project", "list", "--json"])),
     );
     expect(list.projects).toEqual([
-      expect.objectContaining({ prefix: "LCH", taskCount: 2, doneTaskCount: 1 }),
-      expect.objectContaining({ prefix: "NXT", taskCount: 0, doneTaskCount: 0 }),
+      expect.objectContaining({
+        prefix: "LCH",
+        taskCount: 2,
+        doneTaskCount: 1,
+      }),
+      expect.objectContaining({
+        prefix: "NXT",
+        taskCount: 0,
+        doneTaskCount: 0,
+      }),
     ]);
     const show = stdout(await harness.runCli(["project", "show", "LCH"]));
     expect(show).toContain("1/2 (50%)");
@@ -367,7 +382,9 @@ describe("bb tomato CLI", () => {
     await plugin(bb);
     const create = async (name: string) =>
       JSON.parse(
-        stdout(await harness.runCli(["project", "create", "--name", name, "--json"])),
+        stdout(
+          await harness.runCli(["project", "create", "--name", name, "--json"]),
+        ),
       ).project.prefix;
 
     expect(await create("My Project")).toBe("MP");
@@ -380,9 +397,29 @@ describe("bb tomato CLI", () => {
   it("moves a task into another project and records the move", async () => {
     const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
     await plugin(bb);
-    stdout(await harness.runCli(["project", "create", "--name", "One", "--prefix", "ONE"]));
-    stdout(await harness.runCli(["project", "create", "--name", "Two", "--prefix", "TWO"]));
-    stdout(await harness.runCli(["create", "--project", "ONE", "--title", "Wander"]));
+    stdout(
+      await harness.runCli([
+        "project",
+        "create",
+        "--name",
+        "One",
+        "--prefix",
+        "ONE",
+      ]),
+    );
+    stdout(
+      await harness.runCli([
+        "project",
+        "create",
+        "--name",
+        "Two",
+        "--prefix",
+        "TWO",
+      ]),
+    );
+    stdout(
+      await harness.runCli(["create", "--project", "ONE", "--title", "Wander"]),
+    );
 
     expect(
       stdout(await harness.runCli(["move", "ONE-1", "--project", "two"])),
@@ -397,9 +434,9 @@ describe("bb tomato CLI", () => {
         body: "Moved from ONE-1 to TWO-1 by cli",
       }),
     );
-    await expect(
-      harness.runCli(["move", "TWO-1"]),
-    ).resolves.toMatchObject({ exitCode: 1 });
+    await expect(harness.runCli(["move", "TWO-1"])).resolves.toMatchObject({
+      exitCode: 1,
+    });
 
     await harness.dispose();
   });
@@ -419,9 +456,20 @@ describe("bb tomato CLI", () => {
       },
     });
     await plugin(bb);
-    stdout(await harness.runCli(["project", "create", "--name", "Order", "--prefix", "ORD"]));
+    stdout(
+      await harness.runCli([
+        "project",
+        "create",
+        "--name",
+        "Order",
+        "--prefix",
+        "ORD",
+      ]),
+    );
     for (const title of ["First", "Second", "Third"]) {
-      stdout(await harness.runCli(["create", "--project", "ORD", "--title", title]));
+      stdout(
+        await harness.runCli(["create", "--project", "ORD", "--title", title]),
+      );
     }
 
     expect(
@@ -438,7 +486,15 @@ describe("bb tomato CLI", () => {
     ]);
 
     for (const threadId of ["thr_a", "thr_b"]) {
-      stdout(await harness.runCli(["project", "attach", "ORD", "--thread", threadId]));
+      stdout(
+        await harness.runCli([
+          "project",
+          "attach",
+          "ORD",
+          "--thread",
+          threadId,
+        ]),
+      );
     }
     expect(
       stdout(
@@ -1429,16 +1485,20 @@ describe("bb tomato CLI", () => {
       ]),
     );
     stdout(
-      await harness.runCli(["create", "--project", "LNK", "--title", "Ship it"]),
+      await harness.runCli([
+        "create",
+        "--project",
+        "LNK",
+        "--title",
+        "Ship it",
+      ]),
     );
 
     expect(
       stdout(await harness.runCli(["links", "--thread", "thr_linked"])),
     ).toBe("Not attached to any task or project.");
 
-    stdout(
-      await harness.runCli(["attach", "LNK-1", "--thread", "thr_linked"]),
-    );
+    stdout(await harness.runCli(["attach", "LNK-1", "--thread", "thr_linked"]));
     stdout(
       await harness.runCli([
         "project",
@@ -1448,9 +1508,7 @@ describe("bb tomato CLI", () => {
         "thr_linked",
       ]),
     );
-    stdout(
-      await harness.runCli(["attach", "LNK-1", "--thread", "thr_other"]),
-    );
+    stdout(await harness.runCli(["attach", "LNK-1", "--thread", "thr_other"]));
 
     const linked = JSON.parse(
       stdout(
@@ -2425,7 +2483,9 @@ describe("bb tomato CLI", () => {
 
     const top = await harness.runCli(["--help"]);
     expect(top).toMatchObject({ exitCode: 0, stderr: "" });
-    expect(top.stdout).toContain("bb tomato list                    List and filter");
+    expect(top.stdout).toContain(
+      "bb tomato list                    List and filter",
+    );
 
     const statusHelp = stdout(await harness.runCli(["status", "--help"]));
     expect(statusHelp).toContain("Plugin health only");
@@ -2436,9 +2496,7 @@ describe("bb tomato CLI", () => {
     const listHelp = stdout(await harness.runCli(["list", "-h"]));
     expect(listHelp).toContain("--limit <1-500>");
     expect(listHelp).toContain("default: 100");
-    expect(listHelp).toContain(
-      "--status <todo|done>",
-    );
+    expect(listHelp).toContain("--status <todo|done>");
 
     const createHelp = stdout(await harness.runCli(["create", "--help"]));
     expect(createHelp).toContain("--title <value>");

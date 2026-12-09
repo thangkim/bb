@@ -7,11 +7,7 @@ import { createStore } from "../api";
 import type { Comment, Project, Task } from "../db";
 import { displayWidth } from "../shared/text-measure";
 import { delegationRpcContract } from "./contract";
-import {
-  buildProjectSeedPrompt,
-  buildSeedPrompt,
-  registerDelegation,
-} from ".";
+import { buildProjectSeedPrompt, buildSeedPrompt, registerDelegation } from ".";
 
 function createTestPreset(
   store: ReturnType<typeof createStore>,
@@ -684,7 +680,22 @@ describe("project delegation", () => {
     const prompt = buildProjectSeedPrompt({
       project,
       projectTasks: [done, open],
-      attachments: [{ id: "01J00000000000000000000ATT", fileName: "spec.pdf" }],
+      attachments: [
+        {
+          id: "01J00000000000000000000ATT",
+          fileName: "spec.pdf",
+          caption: null,
+          heading: null,
+          preview: null,
+        },
+        {
+          id: "01J00000000000000000000ATU",
+          fileName: "notes.md",
+          caption: "Interview notes",
+          heading: "Research",
+          preview: "Analytics pain points",
+        },
+      ],
       presetInstructions: "Be careful.",
     });
 
@@ -695,6 +706,9 @@ describe("project delegation", () => {
     expect(prompt).toContain("- [ ] OPS-2 · Patch hosts");
     expect(prompt).toContain(
       "- spec.pdf · 01J00000000000000000000ATT\n  Fetch with: bb tomato attachment get 01J00000000000000000000ATT --out <path>",
+    );
+    expect(prompt).toContain(
+      '- notes.md · "Interview notes" (in description, under "Research") · 01J00000000000000000000ATU\n  First line: Analytics pain points\n  Fetch with:',
     );
     expect(prompt).toContain("bb tomato create --project OPS");
     expect(prompt).toContain("Your thread is already attached to the project.");
@@ -897,6 +911,9 @@ describe("delegation seed prompt", () => {
           {
             id: "01J00000000000000000000006",
             fileName: "delegation-notes.md",
+            caption: null,
+            heading: null,
+            preview: null,
           },
         ],
         recentComments: comments,

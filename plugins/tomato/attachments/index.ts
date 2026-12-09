@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import type { Attachment, TasksStore } from "../db";
@@ -6,6 +6,8 @@ import {
   attachmentDownloadUrl,
   MAX_ATTACHMENT_SIZE_BYTES,
 } from "../shared/attachments";
+import type { PromptAttachment } from "../shared/context-format";
+import { findDescriptionReference } from "../shared/description-references";
 import { errorMessage } from "../shared/errors";
 
 const INLINE_RASTER_MIMES = new Set([
@@ -88,7 +90,7 @@ function removeAttachmentDescriptionReferences(
   attachmentId: string,
 ): string {
   const url = escapeRegExp(attachmentDownloadUrl(attachmentId));
-  return markdown.replace(new RegExp(`!\\[[^\\]]*\\]\\(${url}\\)`, "g"), "");
+  return markdown.replace(new RegExp(`!?\\[[^\\]]*\\]\\(${url}\\)`, "g"), "");
 }
 
 function pluginDataDirectory(bb: BbPluginApi): string {
@@ -265,9 +267,8 @@ function normalizeOwner(
   const normalizedTaskId = taskId?.trim() || undefined;
   const normalizedCommentId = commentId?.trim() || undefined;
   if (
-    [normalizedProjectId, normalizedTaskId, normalizedCommentId].filter(
-      Boolean,
-    ).length !== 1
+    [normalizedProjectId, normalizedTaskId, normalizedCommentId].filter(Boolean)
+      .length !== 1
   ) {
     throw new AttachmentRequestError(
       400,
@@ -423,6 +424,99 @@ export async function readAttachmentContent(
   return { attachment, content: await readFile(sourcePath) };
 }
 
+const PREVIEW_READ_BYTES = 4096;
+const PREVIEW_MAX_LENGTH = 160;
+const TEXT_MIMES = new Set([
+  "application/json",
+  "application/x-yaml",
+  "application/yaml",
+  "application/xml",
+]);
+const TEXT_EXTENSION_PATTERN =
+  /\.(md|markdown|mdx|txt|csv|tsv|json|ya?ml|xml|html?|log|sql|ts|tsx|js|jsx|py|sh)$/iu;
+
+function isTextAttachment(attachment: Attachment): boolean {
+  if (attachment.isImage) return false;
+  return (
+    attachment.mime.startsWith("text/") ||
+    TEXT_MIMES.has(attachment.mime) ||
+    TEXT_EXTENSION_PATTERN.test(attachment.fileName)
+  );
+}
+
+export function firstLinePreview(text: string): string | null {
+  let inFrontmatter = false;
+  for (const [index, rawLine] of text.split(/\r?\n/u).entries()) {
+    const line = rawLine.trim();
+    if (index === 0 && line === "---") {
+      inFrontmatter = true;
+      continue;
+    }
+    if (inFrontmatter) {
+      if (line === "---") inFrontmatter = false;
+      continue;
+    }
+    const content = line
+      .replace(/^#{1,6}\s+/u, "")
+      .replace(/^(?:[-*+]|\d+\.)\s+/u, "")
+      .replace(/^>\s*/u, "")
+      .trim();
+    if (!content || /^[-=*_`~]{3,}$/u.test(content)) continue;
+    return content.length > PREVIEW_MAX_LENGTH
+      ? `${content.slice(0, PREVIEW_MAX_LENGTH - 1).trimEnd()}…`
+      : content;
+  }
+  return null;
+}
+
+async function readAttachmentPreview(
+  root: string,
+  attachment: Attachment,
+): Promise<string | null> {
+  if (!isTextAttachment(attachment) || attachment.sizeBytes === 0) return null;
+  const handle = await open(pathInside(root, attachment.blobPath), "r");
+  try {
+    const buffer = Buffer.alloc(
+      Math.min(PREVIEW_READ_BYTES, attachment.sizeBytes),
+    );
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    const text = buffer.subarray(0, bytesRead).toString("utf8");
+    if (text.includes("\u0000")) return null;
+    return firstLinePreview(text.replace(/\uFFFD+$/u, ""));
+  } finally {
+    await handle.close();
+  }
+}
+
+export async function describeAttachmentsForPrompt(
+  bb: BbPluginApi,
+  store: TasksStore,
+  attachments: readonly Attachment[],
+  description: string,
+): Promise<PromptAttachment[]> {
+  const root = storeRoots.get(store);
+  return Promise.all(
+    attachments.map(async (attachment) => {
+      let preview: string | null = null;
+      try {
+        preview = root ? await readAttachmentPreview(root, attachment) : null;
+      } catch (error) {
+        bb.log.warn(
+          `failed to read attachment preview ${attachment.id}: ${errorMessage(error)}`,
+        );
+      }
+      const reference = findDescriptionReference(description, attachment.id);
+      return {
+        id: attachment.id,
+        fileName: attachment.fileName,
+        caption: reference?.caption ?? null,
+        heading: reference?.heading ?? null,
+        preview,
+      };
+    }),
+  );
+}
+
 function errorResponse(context: PluginHttpContext, error: unknown): Response {
   if (error instanceof AttachmentRequestError) {
     return context.json({ error: error.message }, error.status);
@@ -457,7 +551,8 @@ function descriptionOwner(
     return project
       ? {
           description: project.description,
-          save: (description) => store.updateProject(project.id, { description }),
+          save: (description) =>
+            store.updateProject(project.id, { description }),
         }
       : undefined;
   }

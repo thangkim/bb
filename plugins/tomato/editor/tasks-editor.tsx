@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Editor, isNodeSelection, type ChainedCommands } from "@tiptap/core";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Icon } from "@/components/ui/icon";
 import { BubbleMenuPlugin } from "@tiptap/extension-bubble-menu";
 import type { IconSvgElement } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import BubbleChatIcon from "@hugeicons/core-free-icons/BubbleChatIcon";
 import CheckListIcon from "@hugeicons/core-free-icons/CheckListIcon";
 import CodeIcon from "@hugeicons/core-free-icons/CodeIcon";
+import ExpandIcon from "@hugeicons/core-free-icons/ExpandIcon";
 import Heading02Icon from "@hugeicons/core-free-icons/Heading02Icon";
 import LeftToRightBlockQuoteIcon from "@hugeicons/core-free-icons/LeftToRightBlockQuoteIcon";
 import LeftToRightListBulletIcon from "@hugeicons/core-free-icons/LeftToRightListBulletIcon";
@@ -23,6 +31,12 @@ import {
   type MentionSuggestionHandle,
 } from "./extensions.js";
 import { useLatestRef } from "../components/use-latest-ref.js";
+import { ZoomableImage } from "../components/zoomable-image.js";
+import {
+  attachmentIdFromHref,
+  insertFilesIntoEditor,
+  type UploadFile,
+} from "./file-insert.js";
 
 function isImeComposing(event: KeyboardEvent): boolean {
   return event.isComposing || event.keyCode === 229;
@@ -199,9 +213,9 @@ interface TasksEditorProps {
   placeholder?: string;
   readOnly?: boolean;
   variant?: "doc" | "comment";
-  onUploadImage?: (
-    file: File,
-  ) => Promise<{ url: string; attachmentId: string }>;
+  onUploadFile?: UploadFile;
+  onUploadError?: (message: string) => void;
+  onOpenAttachment?: (attachmentId: string) => void;
   onAttachFiles?: (files: File[]) => void;
   mentionItems?: (query: string) => Promise<MentionItem[]>;
   onOpenThread?: (threadId: string) => void;
@@ -216,7 +230,9 @@ export function TasksEditor({
   placeholder,
   readOnly = false,
   variant = "doc",
-  onUploadImage,
+  onUploadFile,
+  onUploadError,
+  onOpenAttachment,
   onAttachFiles,
   mentionItems,
   onOpenThread,
@@ -231,7 +247,9 @@ export function TasksEditor({
   const lastMarkdownRef = useRef(value);
   const changeRef = useLatestRef(onChange);
   const placeholderRef = useLatestRef(placeholder);
-  const uploadRef = useLatestRef(onUploadImage);
+  const uploadRef = useLatestRef(onUploadFile);
+  const uploadErrorRef = useLatestRef(onUploadError);
+  const openAttachmentRef = useLatestRef(onOpenAttachment);
   const attachFilesRef = useLatestRef(onAttachFiles);
   const mentionItemsRef = useLatestRef(mentionItems);
   const openThreadRef = useLatestRef(onOpenThread);
@@ -252,6 +270,13 @@ export function TasksEditor({
     src: string;
     alt: string;
   } | null>(null);
+  const [imageMenu, setImageMenu] = useState<{
+    pos: number;
+    x: number;
+    y: number;
+    src: string;
+    alt: string;
+  } | null>(null);
   const [mention, setMentionState] = useState<MentionPopoverState | null>(null);
   const mentionRef = useRef<MentionPopoverState | null>(null);
   const setMention = (next: MentionPopoverState | null) => {
@@ -264,16 +289,13 @@ export function TasksEditor({
     ensureEditorStyles();
     if (!rootRef.current) return;
     let editor: Editor;
-    const upload = async (file: File) => {
+    const insertFiles = (files: File[]) => {
       const handler = uploadRef.current;
-      if (!handler || !file.type.startsWith("image/")) return false;
-      const result = await handler(file);
-      editor
-        .chain()
-        .focus()
-        .setImage({ src: result.url, alt: file.name })
-        .run();
-      return true;
+      if (!handler) return;
+      void insertFilesIntoEditor(editor, files, {
+        upload: handler,
+        onError: (message) => uploadErrorRef.current?.(message),
+      });
     };
     const mentionHandle: MentionSuggestionHandle = {
       getItems: (query) =>
@@ -364,15 +386,11 @@ export function TasksEditor({
             attachFilesRef.current(files);
             return true;
           }
-          if (!uploadRef.current) return false;
-          const file = files.find((candidate) =>
-            candidate.type.startsWith("image/"),
-          );
-          if (!file) return false;
-          void upload(file);
+          if (!uploadRef.current || files.length === 0) return false;
+          insertFiles(files);
           return true;
         },
-        handleDrop(_view, event) {
+        handleDrop(view, event) {
           const files = [...(event.dataTransfer?.files ?? [])];
           if (attachFilesRef.current) {
             if (files.length === 0) return false;
@@ -380,13 +398,16 @@ export function TasksEditor({
             attachFilesRef.current(files);
             return true;
           }
-          if (!uploadRef.current) return false;
-          const file = files.find((candidate) =>
-            candidate.type.startsWith("image/"),
-          );
-          if (!file) return false;
+          if (!uploadRef.current || files.length === 0) return false;
           event.preventDefault();
-          void upload(file);
+          const dropPosition = view.posAtCoords({
+            left: event.clientX,
+            top: event.clientY,
+          });
+          if (dropPosition) {
+            editor.commands.setTextSelection(dropPosition.pos);
+          }
+          insertFiles(files);
           return true;
         },
       },
@@ -445,6 +466,15 @@ export function TasksEditor({
         });
         return;
       }
+      const fileLink = event.target.closest("a[href]");
+      const attachmentId = fileLink
+        ? attachmentIdFromHref(fileLink.getAttribute("href") ?? "")
+        : null;
+      if (attachmentId && openAttachmentRef.current && event.button === 0) {
+        event.preventDefault();
+        openAttachmentRef.current(attachmentId);
+        return;
+      }
       const pill = event.target.closest("[data-thread-mention]");
       const threadId = pill?.getAttribute("data-thread-mention");
       if (threadId && openThreadRef.current) {
@@ -452,9 +482,26 @@ export function TasksEditor({
         openThreadRef.current(threadId);
       }
     };
+    const onContextMenu = (event: MouseEvent) => {
+      if (readOnly || !(event.target instanceof HTMLImageElement)) return;
+      const image = event.target;
+      const pos = editor.view.posAtDOM(image, 0);
+      if (editor.state.doc.nodeAt(pos)?.type.name !== "image") return;
+      event.preventDefault();
+      editor.commands.setNodeSelection(pos);
+      setImageMenu({
+        pos,
+        x: event.clientX,
+        y: event.clientY,
+        src: image.currentSrc || image.src,
+        alt: image.alt,
+      });
+    };
     root.addEventListener("click", onClick);
+    root.addEventListener("contextmenu", onContextMenu);
     return () => {
       root.removeEventListener("click", onClick);
+      root.removeEventListener("contextmenu", onContextMenu);
       editorRef.current = null;
       mentionRef.current = null;
       setMentionState(null);
@@ -626,20 +673,69 @@ export function TasksEditor({
           {threadItems.map(mentionRow)}
         </div>
       ) : null}
+      <DropdownMenu
+        open={imageMenu !== null}
+        onOpenChange={(open) => {
+          if (!open) setImageMenu(null);
+        }}
+      >
+        <DropdownMenuTrigger asChild>
+          <span
+            aria-hidden
+            className="pointer-events-none fixed size-0"
+            style={{ left: imageMenu?.x ?? 0, top: imageMenu?.y ?? 0 }}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-40">
+          <DropdownMenuItem
+            onSelect={() => {
+              if (imageMenu) {
+                setZoomedImage({ src: imageMenu.src, alt: imageMenu.alt });
+              }
+            }}
+          >
+            <HugeiconsIcon icon={ExpandIcon} className="size-3.5" />
+            <span>Open full screen</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => {
+              const editor = editorRef.current;
+              if (!editor || !imageMenu) return;
+              editor
+                .chain()
+                .focus()
+                .setNodeSelection(imageMenu.pos)
+                .deleteSelection()
+                .run();
+            }}
+          >
+            <Icon name="Trash2" className="size-3.5" />
+            <span>Delete image</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {zoomedImage
         ? createPortal(
             <div
               role="dialog"
               aria-modal="true"
               aria-label={zoomedImage.alt || "Image preview"}
-              className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center bg-black/80 p-6"
+              className="fixed inset-0 z-[100] flex overflow-hidden bg-black/80 p-6"
               onClick={() => setZoomedImage(null)}
             >
-              <img
-                src={zoomedImage.src}
-                alt={zoomedImage.alt}
-                className="max-h-full max-w-full rounded-md object-contain shadow-2xl"
-              />
+              <figure className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3">
+                <ZoomableImage
+                  src={zoomedImage.src}
+                  alt={zoomedImage.alt}
+                  className="rounded-md shadow-2xl"
+                />
+                {zoomedImage.alt ? (
+                  <figcaption className="relative z-10 max-w-full shrink-0 truncate rounded-md bg-black/60 px-2 py-1 text-sm text-white/90">
+                    {zoomedImage.alt}
+                  </figcaption>
+                ) : null}
+              </figure>
             </div>,
             document.body,
           )

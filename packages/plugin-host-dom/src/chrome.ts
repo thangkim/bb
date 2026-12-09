@@ -14,3 +14,5 @@ export const SIDEBAR_RESIZE_HANDLE_SELECTOR =
   '[data-testid$="sidebar-resize-handle"]';
 export const SIDEBAR_INSET_SELECTOR = '[data-sidebar="inset"]';
 export const BROWSER_VIEW_BOUNDS_SYNC_EVENT = "bb:browser-view-bounds-sync";
+export const PAGE_HEADER_THREAD_TITLE_SELECTOR =
+  '[data-testid="app-page-header-content-row"] .bb-thread-title';

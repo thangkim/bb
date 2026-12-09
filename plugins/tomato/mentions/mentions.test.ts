@@ -2,6 +2,7 @@ import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
 import { describe, expect, it } from "vitest";
 
 import { createStore } from "../api";
+import { attachmentDownloadUrl } from "../shared/attachments";
 import { registerMentions } from ".";
 
 function setup() {
@@ -149,6 +150,17 @@ describe("@task mention provider", () => {
         blobPath: "blobs/acceptance.md",
         isImage: false,
       });
+      const shot = store.tasks.createAttachment({
+        taskId: task.id,
+        fileName: "shot.png",
+        mime: "image/png",
+        sizeBytes: 8,
+        blobPath: "blobs/shot.png",
+        isImage: true,
+      });
+      store.tasks.updateTask(task.id, {
+        description: `The full task description belongs in agent context.\n\n## Design\n\n![Login screen](${attachmentDownloadUrl(shot.id)})`,
+      });
       store.tasks.createComment({
         taskId: task.id,
         kind: "user",
@@ -171,6 +183,9 @@ describe("@task mention provider", () => {
       expect(context).toContain("- [x] MEN-2 · Verify mention output");
       expect(context).toContain("- Project: Mentions (Todo)");
       expect(context).toMatch(/- acceptance\.md · 01[0-9A-HJKMNP-TV-Z]{24}/);
+      expect(context).toMatch(
+        /- shot\.png · "Login screen" \(in description, under "Design"\) · 01[0-9A-HJKMNP-TV-Z]{24}/,
+      );
       expect(context).toContain("Fetch with: bb tomato attachment get ");
       expect(context).toContain("Sawyer · User");
       expect(context).toContain("thr_worker · Mention worker · Working");

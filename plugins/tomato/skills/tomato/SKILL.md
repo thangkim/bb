@@ -36,7 +36,10 @@ For task dispatch and execution presets, read
    same filters/sort and `--cursor <value>`. A task-list mutation makes an old
    cursor stale, so restart without it.
 
-2. Fetch every relevant attachment before making assumptions about it:
+2. Fetch every relevant attachment before making assumptions about it.
+   The dispatch prompt lists each file with its caption, the nearest heading
+   above it in the description, and, for text files, its first line. Use them
+   to decide which files to fetch:
 
    ```sh
    bb tomato attachment get <attachment-id> --out <path>
@@ -64,6 +67,18 @@ For task dispatch and execution presets, read
    bb tomato attachment add ABC-12 --file ./report.md
    bb tomato attachment add ABC-12 --file ./screenshot.png
    ```
+
+   Files live inside the description Markdown: images show inline as
+   `![caption](url)` and other files as a link `[caption](url)`; the caption is
+   the alt or link text. Files removed from the text stay stored and appear in
+   `bb tomato attachment list`.
+
+   When you open an image or file whose caption is generic (a file name such as
+   `Screenshot 2026-12-09 at 10.12.png`, `image.png`, `notes.md`), replace that
+   caption in the description with a short real caption, changing only that
+   caption. Read the description with `bb tomato show ABC-12 --json`, then write
+   it back with `bb tomato update ABC-12 --description-file <path>` (projects:
+   `bb tomato project update ABC --description "<markdown>"`).
 
    Read `references/attachments.md` for comment attachments, initial files,
    removal rules, and machine selection.

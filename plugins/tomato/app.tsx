@@ -18,6 +18,8 @@ import {
   UntrackedSplitController,
 } from "./untracked-split/controller.js";
 import { ThreadLinkedWork } from "./thread-header/linked-work.js";
+import { TitleDragController } from "./title-drag/controller.js";
+import { MentionOpenController } from "./mention-open/controller.js";
 import { ComposeAnchor } from "./views/tasks/composer-beside.js";
 import { migrateLegacyStorageKeys } from "./shell/legacy-storage.js";
 
@@ -77,6 +79,14 @@ export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({
     id: "split-attach",
     component: SplitAttachController,
+  });
+  app.slots.experimental_appOverlay({
+    id: "title-drag",
+    component: TitleDragController,
+  });
+  app.slots.experimental_appOverlay({
+    id: "mention-open",
+    component: MentionOpenController,
   });
   app.slots.experimental_appOverlay({
     id: "untracked-split",

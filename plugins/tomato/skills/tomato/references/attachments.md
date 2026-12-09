@@ -39,6 +39,47 @@ The remove command deletes the row and the stored file. It rejects a file
 referenced by its task or project description unless `--remove-references`
 confirms description cleanup.
 
+## Files inside descriptions
+
+Files live inside the project or task description Markdown. A dropped or
+pasted image shows inline as `![caption](download-url)`; any other file shows
+as a file link `[caption](download-url)`. The caption is the alt or link text.
+The paperclip button inserts the file at the caret.
+
+A dispatch prompt lists each attachment by name and ID. For a file referenced
+in the description it also shows the caption and the nearest heading above it,
+and for text files the first line of the file. A file the description does not
+reference (for example a comment attachment) is listed by name only. Agents use
+this to decide which files to fetch.
+
+A file removed from the description text stays stored; find it with
+`bb tomato attachment list`.
+
+## Replace generic captions
+
+When you open an image or file whose caption is generic (a file name such as
+`Screenshot 2026-12-09 at 10.12.png`, `image.png`, or `notes.md`), replace
+that caption in the description with a short real caption. Change only that
+caption text and nothing else in the description.
+
+For a task:
+
+```sh
+bb tomato show ABC-12 --json | jq -r '.task.description' > "$TMPDIR/desc.md"
+# edit only the caption text in $TMPDIR/desc.md
+bb tomato update ABC-12 --description-file "$TMPDIR/desc.md"
+```
+
+For a project (`project update` has no file flag, so pass the text):
+
+```sh
+bb tomato project show ABC --json | jq -r '.project.description' > "$TMPDIR/desc.md"
+# edit only the caption text in $TMPDIR/desc.md
+bb tomato project update ABC --description "$(cat "$TMPDIR/desc.md")"
+```
+
+Keep the download URL unchanged.
+
 ## Select a machine
 
 The invoking machine owns `--file`, `--attach`, `--out`, `--description-file`,

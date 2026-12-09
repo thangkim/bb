@@ -32,7 +32,7 @@ export function GroupingToggle({
     <div
       role="group"
       aria-label="Group by"
-      className="flex items-center rounded-md bg-muted p-0.5"
+      className="flex w-fit items-center rounded-md bg-muted p-0.5"
     >
       {segment("projects", "Projects")}
       {segment("threads", "Threads")}

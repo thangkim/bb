@@ -7,7 +7,13 @@ import {
   attachmentDownloadUrl,
   MAX_ATTACHMENT_SIZE_BYTES,
 } from "../shared/attachments";
-import { deleteAttachmentById, registerAttachments } from ".";
+import {
+  deleteAttachmentById,
+  describeAttachmentsForPrompt,
+  firstLinePreview,
+  registerAttachments,
+  saveAttachmentFromBytes,
+} from ".";
 
 function setup(options?: Parameters<typeof registerAttachments>[2]) {
   const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
@@ -446,6 +452,44 @@ describe("task attachments", () => {
     }
   });
 
+  it("refuses to delete an attachment linked from the task description until the link is removed", async () => {
+    const { harness, store, task } = setup();
+    try {
+      const uploaded = await upload(
+        harness,
+        task.id,
+        "notes",
+        "notes.txt",
+        "text/plain",
+      );
+      const { attachmentId } = (await uploaded.json()) as {
+        attachmentId: string;
+      };
+      store.updateTask(task.id, {
+        description: `See [the notes](${attachmentDownloadUrl(attachmentId)}) for more`,
+      });
+
+      const refused = await harness.fetchHttp(
+        "DELETE",
+        `/attachments/delete?attachmentId=${attachmentId}`,
+        { headers: { "content-type": "application/json" } },
+      );
+      expect(refused.status).toBe(409);
+      expect(store.getAttachment(attachmentId)).toBeDefined();
+
+      const confirmed = await harness.fetchHttp(
+        "DELETE",
+        `/attachments/delete?attachmentId=${attachmentId}&removeDescriptionReferences=true`,
+        { headers: { "content-type": "application/json" } },
+      );
+      expect(confirmed.status).toBe(200);
+      expect(store.getAttachment(attachmentId)).toBeUndefined();
+      expect(store.getTask(task.id)?.description).toBe("See  for more");
+    } finally {
+      await harness.dispose();
+    }
+  });
+
   it("deleteAttachmentById is a safe no-op for an unknown id", async () => {
     const { bb, harness, store } = setup();
     try {
@@ -559,6 +603,111 @@ describe("project attachments", () => {
         channel: "projects:changed",
         payload: { projectId: project.id },
       });
+    } finally {
+      await harness.dispose();
+    }
+  });
+
+  it("refuses and then strips a plain link from the project description", async () => {
+    const { harness, store, project } = setup();
+    try {
+      const uploaded = await uploadToProject(
+        harness,
+        project.id,
+        "notes",
+        "notes.txt",
+        "text/plain",
+      );
+      const { attachmentId } = (await uploaded.json()) as {
+        attachmentId: string;
+      };
+      store.updateProject(project.id, {
+        description: `Plan\n\n[notes](${attachmentDownloadUrl(attachmentId)})`,
+      });
+
+      const refused = await harness.fetchHttp(
+        "DELETE",
+        `/attachments/delete?attachmentId=${attachmentId}`,
+        { headers: { "content-type": "application/json" } },
+      );
+      expect(refused.status).toBe(409);
+      expect(store.getAttachment(attachmentId)).toBeDefined();
+
+      const confirmed = await harness.fetchHttp(
+        "DELETE",
+        `/attachments/delete?attachmentId=${attachmentId}&removeDescriptionReferences=true`,
+        { headers: { "content-type": "application/json" } },
+      );
+      expect(confirmed.status).toBe(200);
+      expect(store.getAttachment(attachmentId)).toBeUndefined();
+      expect(store.getProject(project.id)?.description).toBe("Plan\n\n");
+    } finally {
+      await harness.dispose();
+    }
+  });
+});
+
+describe("attachment prompt previews", () => {
+  it("returns the first meaningful line without markdown syntax", () => {
+    expect(firstLinePreview("\n\n# Interview plan\nbody")).toBe(
+      "Interview plan",
+    );
+    expect(firstLinePreview("---\ntitle: x\n---\n\n- Recruit 7 people\n")).toBe(
+      "Recruit 7 people",
+    );
+    expect(firstLinePreview("---\n\n***\n")).toBeNull();
+    expect(firstLinePreview("a".repeat(400))).toHaveLength(160);
+  });
+
+  it("describes text attachments with a first line and skips binary files", async () => {
+    const { bb, harness, store, task } = setup();
+    try {
+      const notes = await saveAttachmentFromBytes(
+        store,
+        new TextEncoder().encode("# Analytics pain points\n\nDetails"),
+        { taskId: task.id, fileName: "notes.md" },
+      );
+      const image = await saveAttachmentFromBytes(
+        store,
+        new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        { taskId: task.id, fileName: "chart.png" },
+      );
+      const binary = await saveAttachmentFromBytes(
+        store,
+        new Uint8Array([0x61, 0x00, 0x62]),
+        { taskId: task.id, fileName: "dump.txt" },
+      );
+      const description = `# Plan\n\n## Research\n\n[Interview notes](${attachmentDownloadUrl(notes.id)})\n\n![Chart](${attachmentDownloadUrl(image.id)})`;
+      expect(
+        await describeAttachmentsForPrompt(
+          bb,
+          store,
+          [notes, image, binary],
+          description,
+        ),
+      ).toEqual([
+        {
+          id: notes.id,
+          fileName: "notes.md",
+          caption: "Interview notes",
+          heading: "Research",
+          preview: "Analytics pain points",
+        },
+        {
+          id: image.id,
+          fileName: "chart.png",
+          caption: "Chart",
+          heading: "Research",
+          preview: null,
+        },
+        {
+          id: binary.id,
+          fileName: "dump.txt",
+          caption: null,
+          heading: null,
+          preview: null,
+        },
+      ]);
     } finally {
       await harness.dispose();
     }

@@ -1587,6 +1587,82 @@ describe("projects list", () => {
     expect(target.getAttribute("data-thread-drop-target")).toBeNull();
   });
 
+  it("moves a thread dragged from its header title away from its linked work", async () => {
+    const slot = renderList({
+      threadLinks: {
+        thr_title: { tasks: [task(1)], projects: [] },
+      },
+    });
+    const target = await projectRow(slot, POLISH.id);
+    const elementsFromPoint = document.elementsFromPoint;
+    document.elementsFromPoint = () => [target];
+    try {
+      beginPointerThreadDrag(
+        new MouseEvent("pointerdown", { button: 0 }) as PointerEvent,
+        "thr_title",
+        "linked",
+        { forwardToPane: false },
+      );
+      fireEvent.pointerMove(window, { clientX: 40, clientY: 40 });
+      await waitFor(() =>
+        expect(target.getAttribute("data-thread-drop-target")).toBe("true"),
+      );
+      fireEvent.pointerUp(window, { clientX: 40, clientY: 40 });
+    } finally {
+      document.elementsFromPoint = elementsFromPoint;
+    }
+
+    await waitFor(() =>
+      expect(
+        slot.rpcCalls
+          .filter((call) =>
+            ["projectThreadsAttach", "taskThreadsDetach"].includes(call.method),
+          )
+          .map((call) => [call.method, rpcInput(call.input)]),
+      ).toEqual([
+        [
+          "projectThreadsAttach",
+          { projectId: POLISH.id, threadId: "thr_title" },
+        ],
+        ["taskThreadsDetach", { taskId: task(1).id, threadId: "thr_title" }],
+      ]),
+    );
+    expect(document.body.style.userSelect).toBe("");
+  });
+
+  it("only attaches a title-dragged thread that has no Tomato work", async () => {
+    const slot = renderList();
+    const target = await projectRow(slot, POLISH.id);
+    const elementsFromPoint = document.elementsFromPoint;
+    document.elementsFromPoint = () => [target];
+    try {
+      beginPointerThreadDrag(
+        new MouseEvent("pointerdown", { button: 0 }) as PointerEvent,
+        "thr_loose",
+        "linked",
+        { forwardToPane: false },
+      );
+      fireEvent.pointerMove(window, { clientX: 40, clientY: 40 });
+      await waitFor(() =>
+        expect(target.getAttribute("data-thread-drop-target")).toBe("true"),
+      );
+      fireEvent.pointerUp(window, { clientX: 40, clientY: 40 });
+    } finally {
+      document.elementsFromPoint = elementsFromPoint;
+    }
+
+    await waitFor(() =>
+      expect(
+        slot.rpcCalls
+          .filter((call) => call.method === "projectThreadsAttach")
+          .map((call) => rpcInput(call.input)),
+      ).toEqual([{ projectId: POLISH.id, threadId: "thr_loose" }]),
+    );
+    expect(
+      slot.rpcCalls.some((call) => call.method.endsWith("ThreadsDetach")),
+    ).toBe(false);
+  });
+
   it("ignores a thread dropped back on its own project", async () => {
     const slot = renderList({
       threadsByProject: { [LAUNCH.id]: [projectThread(LAUNCH.id, "P1")] },

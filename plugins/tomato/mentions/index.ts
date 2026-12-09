@@ -13,6 +13,7 @@ import {
   formatComments,
   formatProjectTasks,
 } from "../shared/context-format";
+import { findDescriptionReference } from "../shared/description-references";
 import { displayName } from "../shared/display-name";
 
 const SEARCH_LIMIT = 10;
@@ -118,10 +119,19 @@ function buildTaskContext(
     .listComments(task.id)
     .slice(-RECENT_COMMENT_LIMIT);
   const attachments = attachmentManifest(database, task.id).map(
-    (attachment) => ({
-      id: attachment.id,
-      fileName: attachment.file_name,
-    }),
+    (attachment) => {
+      const reference = findDescriptionReference(
+        task.description,
+        attachment.id,
+      );
+      return {
+        id: attachment.id,
+        fileName: attachment.file_name,
+        caption: reference?.caption ?? null,
+        heading: reference?.heading ?? null,
+        preview: null,
+      };
+    },
   );
 
   return `# ${task.key} · ${task.title}

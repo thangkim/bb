@@ -50,7 +50,6 @@ function useHiddenSidebarHeaderSlot(): void {
   }, []);
 }
 
-
 function useTopRowHost(): HTMLElement | null {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -96,7 +95,7 @@ function TasksSidebarListContent() {
     <TasksNavigationProvider value={navigation}>
       <div
         {...{ [LIST_ROOT_ATTRIBUTE]: "" }}
-        className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col text-foreground"
+        className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col text-foreground [--detail-surface:var(--sidebar)]"
       >
         {topRow === null
           ? null

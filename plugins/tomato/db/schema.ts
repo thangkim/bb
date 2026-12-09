@@ -368,6 +368,12 @@ export const TASKS_SCHEMA_MIGRATIONS = [
     CREATE INDEX idx_project_threads_project_position
       ON project_threads(project_id, position, id);
   `,
+  `
+    ALTER TABLE attachments ADD COLUMN label TEXT NOT NULL DEFAULT '';
+  `,
+  `
+    ALTER TABLE attachments DROP COLUMN label;
+  `,
 ] as const;
 
 export function initializeTasksSchema(db: PluginDatabase): void {

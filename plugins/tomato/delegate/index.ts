@@ -9,6 +9,7 @@ import type {
   TasksStore,
   TaskThreadLiveStatus,
 } from "../db";
+import { describeAttachmentsForPrompt } from "../attachments";
 import {
   publishCommentsChanged,
   publishProjectsChanged,
@@ -23,6 +24,7 @@ import {
 import {
   formatAttachments,
   formatComments,
+  type PromptAttachment,
   formatProjectTasks,
 } from "../shared/context-format";
 import { displayName } from "../shared/display-name";
@@ -67,7 +69,7 @@ class DelegationError extends Error {
 interface ProjectSeedPromptInput {
   project: Project;
   projectTasks: readonly Task[];
-  attachments: readonly Pick<Attachment, "id" | "fileName">[];
+  attachments: readonly PromptAttachment[];
   presetInstructions: string;
   extraInstructions?: string;
 }
@@ -76,7 +78,7 @@ interface SeedPromptInput {
   task: Task;
   project: Project;
   projectTasks: readonly Task[];
-  attachments: readonly Pick<Attachment, "id" | "fileName">[];
+  attachments: readonly PromptAttachment[];
   recentComments: readonly Comment[];
   presetInstructions: string;
   extraInstructions?: string;
@@ -393,7 +395,12 @@ export function handlers(
         projectTasks: store.tasks
           .listTasks({ projectId: project.id })
           .filter((candidate) => candidate.id !== task.id),
-        attachments: collectAttachments(store.tasks, task.id, comments),
+        attachments: await describeAttachmentsForPrompt(
+          bb,
+          store.tasks,
+          collectAttachments(store.tasks, task.id, comments),
+          task.description,
+        ),
         recentComments,
         presetInstructions: preset.instructions,
         extraInstructions: input.extraInstructions,
@@ -456,7 +463,12 @@ export function handlers(
       const prompt = buildProjectSeedPrompt({
         project,
         projectTasks: store.tasks.listTasks({ projectId: project.id }),
-        attachments: store.tasks.listAttachmentsForProject(project.id),
+        attachments: await describeAttachmentsForPrompt(
+          bb,
+          store.tasks,
+          store.tasks.listAttachmentsForProject(project.id),
+          project.description,
+        ),
         presetInstructions: preset.instructions,
         extraInstructions: input.extraInstructions,
       });
@@ -553,7 +565,10 @@ export function handlers(
       const task = requireTask(store.tasks, input.taskId);
       const project = requireProject(store.tasks, task.projectId);
       const bbProjectId = requireLinkedBbProject(project);
-      composeClaimsFor(bb).claim(bbProjectId, { kind: "task", taskId: task.id });
+      composeClaimsFor(bb).claim(bbProjectId, {
+        kind: "task",
+        taskId: task.id,
+      });
       return { bbProjectId };
     },
 

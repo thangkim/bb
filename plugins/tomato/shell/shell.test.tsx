@@ -695,7 +695,7 @@ describe("tasks app shell", () => {
     );
   });
 
-  it("attaches files to the project page and removes them", async () => {
+  it("inserts picked files into the project description without an attachments list", async () => {
     const uploads: string[] = [];
     const deletes: Record<string, unknown>[] = [];
     const originalFetch = globalThis.fetch;
@@ -745,7 +745,8 @@ describe("tasks app shell", () => {
           }),
         },
       );
-      await slot.findByText("brief.pdf");
+      await slot.findByRole("button", { name: "Insert file" });
+      expect(slot.queryByText("brief.pdf")).toBeNull();
 
       const picker =
         slot.container.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -759,38 +760,42 @@ describe("tasks app shell", () => {
       expect(query.get("projectId")).toBe(PROJECT_ID);
       expect(query.get("fileName")).toBe("notes.txt");
 
-      fireEvent.click(slot.getByRole("button", { name: "Remove brief.pdf" }));
-      fireEvent.click(await slot.findByRole("button", { name: "Remove" }));
       await waitFor(() =>
-        expect(deletes).toEqual([
-          {
-            attachmentId: "01HZZZZZZZZZZZZZZZZZZZZZA1",
-            removeDescriptionReferences: true,
-          },
-        ]),
+        expect(
+          slot.container.querySelector('.tiptap a[href="/download"]')
+            ?.textContent,
+        ).toBe("notes.txt"),
       );
+      expect(deletes).toEqual([]);
     } finally {
       globalThis.fetch = originalFetch;
     }
   });
 
-  it("links the project and task pages back through a breadcrumb without repeating the page title", async () => {
+  it("shows the grouping toggle on project pages and a breadcrumb only on task pages", async () => {
+    window.localStorage.removeItem("bb-tomato:list-grouping");
     const projectSlot = renderSlot(
       app.navPanels[0]!,
       { subPath: PROJECT_ID },
       { rpc: seededRpc({ listBbProjects: () => ({ bbProjects: [] }) }) },
     );
-    const projectCrumbs = await projectSlot.findByRole("navigation", {
-      name: "Breadcrumb",
+    const grouping = await projectSlot.findByRole("group", {
+      name: "Group by",
     });
     await projectSlot.findByText("Tasks Plugin");
-    expect(within(projectCrumbs).queryByText("Tasks Plugin")).toBeNull();
-    fireEvent.click(within(projectCrumbs).getByRole("button", { name: "All" }));
+    expect(
+      projectSlot.queryByRole("navigation", { name: "Breadcrumb" }),
+    ).toBeNull();
+    fireEvent.click(within(grouping).getByRole("button", { name: "Threads" }));
+    expect(window.localStorage.getItem("bb-tomato:list-grouping")).toBe(
+      "threads",
+    );
     expect(projectSlot.navigateCalls).toContainEqual({
       method: "toPluginPanel",
       path: "tasks",
       options: { subPath: "all" },
     });
+    window.localStorage.removeItem("bb-tomato:list-grouping");
     cleanup();
 
     const taskSlot = renderSlot(

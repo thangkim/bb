@@ -806,7 +806,10 @@ export const tasksRpcContract = defineRpcContract({
   },
   createBbProject: {
     input: z
-      .object({ path: z.string().trim().min(1), name: z.string().trim().min(1) })
+      .object({
+        path: z.string().trim().min(1),
+        name: z.string().trim().min(1),
+      })
       .strict(),
     output: z
       .object({

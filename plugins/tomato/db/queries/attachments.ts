@@ -67,8 +67,8 @@ export function createAttachmentStore(
     >(
       `
       INSERT INTO attachments (
-        id, project_id, task_id, comment_id, file_name, mime, size_bytes,
-        blob_path, is_image, created_at
+        id, project_id, task_id, comment_id, file_name, mime,
+        size_bytes, blob_path, is_image, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     ).run(
@@ -127,7 +127,8 @@ export function createAttachmentStore(
     db.prepare<[string, string, number, string, number, string]>(
       `
       UPDATE attachments
-      SET file_name = ?, mime = ?, size_bytes = ?, blob_path = ?, is_image = ?
+      SET file_name = ?, mime = ?, size_bytes = ?, blob_path = ?,
+        is_image = ?
       WHERE id = ?
     `,
     ).run(

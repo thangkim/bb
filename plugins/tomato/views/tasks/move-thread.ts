@@ -12,6 +12,7 @@ import {
   PANE_SELECTOR,
 } from "@thangkim/bb-host-dom";
 import type { DelegationRpcContract } from "../../delegate/contract.js";
+import type { TasksRpcContract } from "../../shared/contract.js";
 import { errorMessage } from "../../shared/errors.js";
 
 export const THREAD_DRAG_TYPE = "application/x-tomato-thread";
@@ -22,9 +23,16 @@ export type ThreadOwner =
   | { kind: "task"; taskId: string }
   | { kind: "project"; projectId: string };
 
+export type ThreadDragSource = ThreadOwner | "linked";
+
 interface DraggedThread {
   threadId: string;
   from: ThreadOwner;
+}
+
+interface PointerDraggedThread {
+  threadId: string;
+  from: ThreadDragSource;
 }
 
 export function isThreadDrag(dataTransfer: DataTransfer): boolean {
@@ -100,7 +108,7 @@ function ownerKey(owner: ThreadOwner): string {
     : `project:${owner.projectId}`;
 }
 
-type PointerDropHandler = (dragged: DraggedThread) => void;
+type PointerDropHandler = (dragged: PointerDraggedThread) => void;
 
 const pointerDropHandlers = new Map<string, Set<PointerDropHandler>>();
 const pointerHoverListeners = new Set<() => void>();
@@ -159,16 +167,20 @@ function forwardToPaneTitle(event: PointerEvent) {
 export function beginPointerThreadDrag(
   event: PointerEvent,
   threadId: string,
-  from: ThreadOwner,
+  from: ThreadDragSource,
+  { forwardToPane = true }: { forwardToPane?: boolean } = {},
 ) {
   if (event.button !== 0) return;
-  forwardToPaneTitle(event);
-  const fromKey = ownerKey(from);
+  if (forwardToPane) forwardToPaneTitle(event);
+  const fromKey = from === "linked" ? null : ownerKey(from);
   const startX = event.clientX;
   const startY = event.clientY;
   let engaged = false;
+  const bodyStyle = document.body.style;
+  const previousUserSelect = bodyStyle.userSelect;
 
   const finish = () => {
+    if (engaged) bodyStyle.userSelect = previousUserSelect;
     window.removeEventListener("pointermove", onMove, true);
     window.removeEventListener("pointerup", onUp, true);
     window.removeEventListener("pointercancel", finish, true);
@@ -183,6 +195,8 @@ export function beginPointerThreadDrag(
         Math.hypot(move.clientX - startX, move.clientY - startY) >
         POINTER_DRAG_ENGAGE_PX;
       if (!engaged) return;
+      bodyStyle.userSelect = "none";
+      window.getSelection()?.removeAllRanges();
     }
     const key = pointerDropKeyAt(move.clientX, move.clientY);
     const target = key === fromKey ? null : key;
@@ -213,13 +227,29 @@ export function beginPointerThreadDrag(
   window.addEventListener("keydown", onKeyDown, true);
 }
 
+function linkedOwner(links: {
+  tasks: readonly { id: string }[];
+  projects: readonly { id: string }[];
+}): ThreadOwner | null {
+  const [task] = links.tasks;
+  if (task !== undefined) return { kind: "task", taskId: task.id };
+  const [project] = links.projects;
+  if (project !== undefined) return { kind: "project", projectId: project.id };
+  return null;
+}
+
 export function useMoveThread(onError: (message: string) => void) {
   const rpc = useRpc<DelegationRpcContract>();
+  const tasksRpc = useRpc<TasksRpcContract>();
   return useCallback(
-    async (dragged: DraggedThread, to: ThreadOwner) => {
-      if (sameOwner(dragged.from, to)) return;
-      const { threadId, from } = dragged;
+    async (dragged: PointerDraggedThread, to: ThreadOwner) => {
+      const { threadId } = dragged;
       try {
+        const from =
+          dragged.from === "linked"
+            ? linkedOwner(await tasksRpc.call("listThreadLinks", { threadId }))
+            : dragged.from;
+        if (from !== null && sameOwner(from, to)) return;
         if (to.kind === "task") {
           await rpc.call("taskThreadsAttach", { taskId: to.taskId, threadId });
         } else {
@@ -228,6 +258,7 @@ export function useMoveThread(onError: (message: string) => void) {
             threadId,
           });
         }
+        if (from === null) return;
         if (from.kind === "task") {
           await rpc.call("taskThreadsDetach", {
             taskId: from.taskId,
@@ -243,7 +274,7 @@ export function useMoveThread(onError: (message: string) => void) {
         onError(errorMessage(error));
       }
     },
-    [rpc, onError],
+    [rpc, tasksRpc, onError],
   );
 }
 

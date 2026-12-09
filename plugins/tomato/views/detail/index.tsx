@@ -12,8 +12,8 @@ import {
 } from "../../shell/data.js";
 import { TasksEditor } from "../../editor/tasks-editor.js";
 import { TaskActivity } from "../activity/task-activity.js";
-import { uploadAttachment } from "./attachments.js";
-import { DetailAttachments, DetailLayout } from "./layout.js";
+import { useDescriptionFiles } from "./description-files.js";
+import { DetailFileActions, DetailLayout } from "./layout.js";
 import {
   createDescriptionSaver,
   type DescriptionSaver,
@@ -192,22 +192,12 @@ function TaskDetail({ task }: { task: Task }) {
     return () => saverRef.current?.flush();
   }, [task.id]);
 
-  const uploadForTask = async (file: File) => {
-    const result = await uploadAttachment(file, { taskId: task.id });
-    attachments.refresh();
-    return result;
-  };
-
-  const onPickFiles = async (files: FileList | null) => {
-    for (const file of files ?? []) {
-      try {
-        await uploadAttachment(file, { taskId: task.id });
-      } catch (error) {
-        push(errorMessage(error));
-      }
-    }
-    attachments.refresh();
-  };
+  const descriptionFiles = useDescriptionFiles({
+    owner: { taskId: task.id },
+    attachments: attachments.data ?? [],
+    onAttachmentsChanged: attachments.refresh,
+    onError: push,
+  });
 
   const mentionItems = useMentionItems();
   const navigate = useBbNavigate();
@@ -252,13 +242,14 @@ function TaskDetail({ task }: { task: Task }) {
         variant="doc"
         className="min-h-24"
         placeholder="Add a description… rich text: headings, lists, code, checkboxes, @mentions"
-        onUploadImage={uploadForTask}
+        {...descriptionFiles.editorProps}
         mentionItems={mentionItems}
         onOpenThread={(threadId) => navigate.toThread(threadId)}
       />
 
-      <DetailAttachments
-        attachments={attachments.data ?? []}
+      {descriptionFiles.preview}
+
+      <DetailFileActions
         leading={
           <button
             type="button"
@@ -270,16 +261,7 @@ function TaskDetail({ task }: { task: Task }) {
             <HugeiconsIcon icon={SmilePlusIcon} className="size-4" />
           </button>
         }
-        onPickFiles={onPickFiles}
-        onRemove={async (attachment) => {
-          const result = await rpc.call("deleteAttachment", {
-            attachmentId: attachment.id,
-            removeDescriptionReferences: true,
-          });
-          if (!result.ok) throw new Error(result.error.message);
-          attachments.refresh();
-        }}
-        onError={(message) => push(message)}
+        onPickFiles={descriptionFiles.pickFiles}
       />
 
       <div className="mt-6">

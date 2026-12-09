@@ -442,14 +442,14 @@ describe("TasksEditor component", () => {
 
   it("routes pasted and dropped files to onAttachFiles instead of inline upload", () => {
     const onAttachFiles = vi.fn();
-    const onUploadImage = vi.fn();
+    const onUploadFile = vi.fn();
     let editor: Editor | null = null;
     render(
       <TasksEditor
         value=""
         onChange={() => undefined}
         onAttachFiles={onAttachFiles}
-        onUploadImage={onUploadImage}
+        onUploadFile={onUploadFile}
         onEditorReady={(ready) => (editor = ready)}
       />,
     );
@@ -463,7 +463,7 @@ describe("TasksEditor component", () => {
       handlePaste!.call(editor!.view, editor!.view, pasteEvent, null as never),
     ).toBe(true);
     expect(onAttachFiles).toHaveBeenCalledWith([file]);
-    expect(onUploadImage).not.toHaveBeenCalled();
+    expect(onUploadFile).not.toHaveBeenCalled();
 
     const textPaste = {
       clipboardData: { files: [] },
@@ -488,6 +488,118 @@ describe("TasksEditor component", () => {
     ).toBe(true);
     expect(preventDefault).toHaveBeenCalled();
     expect(onAttachFiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("uploads a dropped non-image file and inserts it as a link", async () => {
+    const onChange = vi.fn();
+    const onUploadFile = vi.fn().mockResolvedValue({
+      attachmentId: "01JFILE00000000000000000A1",
+      url: "/api/v1/plugins/tomato/http/attachments/download?attachmentId=01JFILE00000000000000000A1",
+    });
+    let editor: Editor | null = null;
+    render(
+      <TasksEditor
+        value="Intro"
+        onChange={onChange}
+        onUploadFile={onUploadFile}
+        onEditorReady={(ready) => (editor = ready)}
+      />,
+    );
+    const { handleDrop } = editor!.options.editorProps;
+    vi.spyOn(editor!.view, "posAtCoords").mockReturnValue({
+      pos: 1,
+      inside: -1,
+    });
+    const file = new File(["# Notes"], "notes.md", { type: "text/markdown" });
+    const dropEvent = {
+      dataTransfer: { files: [file] },
+      clientX: 0,
+      clientY: 0,
+      preventDefault: vi.fn(),
+    } as unknown as DragEvent;
+
+    expect(
+      handleDrop!.call(
+        editor!.view,
+        editor!.view,
+        dropEvent,
+        null as never,
+        false,
+      ),
+    ).toBe(true);
+
+    await waitFor(() => expect(onUploadFile).toHaveBeenCalledWith(file));
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0]).toMatch(
+        /^\[notes\.md\]\(\/api\/v1\/plugins\/tomato\/http\/attachments\/download\?attachmentId=01JFILE00000000000000000A1\) Intro/u,
+      ),
+    );
+    expect(roundTrip(onChange.mock.lastCall?.[0] as string)).toBe(
+      (onChange.mock.lastCall?.[0] as string).trimEnd(),
+    );
+  });
+
+  it("inserts a pasted image inline", async () => {
+    const onChange = vi.fn();
+    const onUploadFile = vi.fn().mockResolvedValue({
+      attachmentId: "01JIMAGE0000000000000000A1",
+      url: "/api/v1/plugins/tomato/http/attachments/download?attachmentId=01JIMAGE0000000000000000A1",
+    });
+    let editor: Editor | null = null;
+    render(
+      <TasksEditor
+        value=""
+        onChange={onChange}
+        onUploadFile={onUploadFile}
+        onEditorReady={(ready) => (editor = ready)}
+      />,
+    );
+    const { handlePaste } = editor!.options.editorProps;
+    const file = new File(["png"], "shot.png", { type: "image/png" });
+    const pasteEvent = {
+      clipboardData: { files: [file] },
+    } as unknown as ClipboardEvent;
+
+    expect(
+      handlePaste!.call(editor!.view, editor!.view, pasteEvent, null as never),
+    ).toBe(true);
+
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0]).toContain(
+        "![shot.png](/api/v1/plugins/tomato/http/attachments/download?attachmentId=01JIMAGE0000000000000000A1)",
+      ),
+    );
+  });
+
+  it("rejects files over 25 MB and reports upload failures", async () => {
+    const onUploadError = vi.fn();
+    const onUploadFile = vi.fn().mockRejectedValue(new Error("disk full"));
+    let editor: Editor | null = null;
+    render(
+      <TasksEditor
+        value=""
+        onChange={() => undefined}
+        onUploadFile={onUploadFile}
+        onUploadError={onUploadError}
+        onEditorReady={(ready) => (editor = ready)}
+      />,
+    );
+    const { handlePaste } = editor!.options.editorProps;
+    const huge = new File(["x"], "huge.pdf", { type: "application/pdf" });
+    Object.defineProperty(huge, "size", { value: 26 * 1024 * 1024 });
+    const small = new File(["x"], "small.pdf", { type: "application/pdf" });
+    const pasteEvent = {
+      clipboardData: { files: [huge, small] },
+    } as unknown as ClipboardEvent;
+
+    handlePaste!.call(editor!.view, editor!.view, pasteEvent, null as never);
+
+    await waitFor(() => expect(onUploadError).toHaveBeenCalledTimes(2));
+    expect(onUploadFile).toHaveBeenCalledTimes(1);
+    expect(onUploadFile).toHaveBeenCalledWith(small);
+    expect(onUploadError.mock.calls[0]?.[0]).toContain("huge.pdf");
+    expect(onUploadError.mock.calls[0]?.[0]).toContain("25.0 MB");
+    expect(onUploadError.mock.calls[1]?.[0]).toContain("disk full");
   });
 
   it("replaces the document when the value prop changes externally", async () => {
@@ -515,6 +627,75 @@ describe("TasksEditor component", () => {
       expect(markdown).toContain("![shot](https://example.com/a.png)");
       expect(markdown).toContain("caption");
     });
+  });
+
+  it("shows the image caption on hover without writing a title to Markdown", () => {
+    let editor: Editor | null = null;
+    const screen = render(
+      <TasksEditor
+        value={"![Roadmap: done](https://example.com/a.png)"}
+        onChange={() => undefined}
+        onEditorReady={(ready) => (editor = ready)}
+      />,
+    );
+    const image = screen.container.querySelector(".tiptap img");
+    expect(image?.getAttribute("title")).toBe("Roadmap: done");
+    expect(editor!.storage.markdown.getMarkdown()).toBe(
+      "![Roadmap: done](https://example.com/a.png)",
+    );
+  });
+
+  it("shows the caption under the full-screen image", async () => {
+    const screen = render(
+      <TasksEditor
+        value={"![Roadmap: done](https://example.com/a.png)"}
+        onChange={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.container.querySelector(".tiptap img")!);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Roadmap: done",
+    });
+    expect(dialog.querySelector("figcaption")?.textContent).toBe(
+      "Roadmap: done",
+    );
+  });
+
+  it("deletes an image from its right-click menu", async () => {
+    const onChange = vi.fn();
+    const screen = render(
+      <TasksEditor
+        value={"Before\n\n![shot](https://example.com/a.png)\n\nAfter"}
+        onChange={onChange}
+      />,
+    );
+    const image = screen.container.querySelector(".tiptap img")!;
+    expect(fireEvent.contextMenu(image)).toBe(false);
+
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete image" }),
+    );
+
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0]).not.toContain("![shot]"),
+    );
+    expect(onChange.mock.lastCall?.[0]).toContain("Before");
+    expect(onChange.mock.lastCall?.[0]).toContain("After");
+  });
+
+  it("keeps the native menu for text and read-only images", () => {
+    const screen = render(
+      <TasksEditor
+        value={"Text\n\n![shot](https://example.com/a.png)"}
+        onChange={() => undefined}
+        readOnly
+      />,
+    );
+    expect(
+      fireEvent.contextMenu(screen.container.querySelector(".tiptap img")!),
+    ).toBe(true);
+    expect(fireEvent.contextMenu(screen.getByText("Text"))).toBe(true);
+    expect(screen.queryByRole("menuitem")).toBeNull();
   });
 });
 

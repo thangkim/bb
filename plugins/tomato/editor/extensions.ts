@@ -362,6 +362,25 @@ const MentionSuggestion = Extension.create<{
   },
 });
 
+const CaptionedImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      title: {
+        default: null,
+        parseHTML: (element: HTMLElement) => {
+          const title = element.getAttribute("title");
+          return title && title !== element.getAttribute("alt") ? title : null;
+        },
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const title = attributes.title ?? attributes.alt;
+          return typeof title === "string" && title ? { title } : {};
+        },
+      },
+    };
+  },
+});
+
 export function createEditorExtensions(options?: {
   placeholder?: () => string;
   mentionHandle?: MentionSuggestionHandle;
@@ -369,7 +388,7 @@ export function createEditorExtensions(options?: {
   return [
     StarterKit,
     Link.configure({ openOnClick: false, autolink: true }),
-    Image.configure({ allowBase64: false }),
+    CaptionedImage.configure({ allowBase64: false }),
     TightTaskList,
     TaskItem.configure({ nested: true }),
     MarkdownTable.configure({ renderWrapper: true }),

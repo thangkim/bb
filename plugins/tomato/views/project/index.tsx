@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import CheckmarkSquare02Icon from "@hugeicons/core-free-icons/CheckmarkSquare02Icon";
 import { useBbNavigate } from "@get-bb/plugin-sdk/app";
@@ -18,8 +18,9 @@ import { useTasksNavigation } from "../../shell/routes.js";
 import { TasksEditor } from "../../editor/tasks-editor.js";
 import { ProgressBar } from "../../components/progress-bar.js";
 import { EditableTitle } from "../detail/index.js";
-import { uploadAttachment } from "../detail/attachments.js";
-import { DetailAttachments, DetailLayout } from "../detail/layout.js";
+import { useDescriptionFiles } from "../detail/description-files.js";
+import { DetailFileActions, DetailLayout } from "../detail/layout.js";
+import { SectionJumpBar, sectionAnchorId } from "../detail/section-jump.js";
 import {
   createDescriptionSaver,
   type DescriptionSaver,
@@ -89,10 +90,12 @@ function ProjectProperties({
 }
 
 function ProjectThreads({
+  anchorId,
   projectId,
   linked,
   onError,
 }: {
+  anchorId: string;
   projectId: string;
   linked: boolean;
   onError: (message: string) => void;
@@ -118,8 +121,9 @@ function ProjectThreads({
   );
   return (
     <section
+      id={anchorId}
       className={cn(
-        "-mx-1.5 mt-8 rounded-md px-1.5",
+        "-mx-1.5 mt-8 scroll-mt-10 rounded-md px-1.5",
         threadDrop.over &&
           "bg-surface-selected outline-2 -outline-offset-2 outline-dashed outline-input",
       )}
@@ -194,22 +198,12 @@ function ProjectDetail({
     ["projects:changed"],
     [project.id],
   );
-  const uploadForProject = async (file: File) => {
-    const result = await uploadAttachment(file, { projectId: project.id });
-    attachments.refresh();
-    return result;
-  };
-
-  const onPickFiles = async (files: FileList | null) => {
-    for (const file of files ?? []) {
-      try {
-        await uploadAttachment(file, { projectId: project.id });
-      } catch (error) {
-        push(errorMessage(error));
-      }
-    }
-    attachments.refresh();
-  };
+  const descriptionFiles = useDescriptionFiles({
+    owner: { projectId: project.id },
+    attachments: attachments.data ?? [],
+    onAttachmentsChanged: attachments.refresh,
+    onError: push,
+  });
 
   const [draft, setDraft] = useState<{ projectId: string; markdown: string }>();
   const rpcRef = useLatestRef(rpc);
@@ -248,6 +242,12 @@ function ProjectDetail({
       : project.description;
   const done = summary?.doneTaskCount ?? 0;
   const total = summary?.taskCount ?? 0;
+  const scope = useId();
+  const anchors = {
+    description: sectionAnchorId(scope, "description"),
+    tasks: sectionAnchorId(scope, "tasks"),
+    threads: sectionAnchorId(scope, "threads"),
+  };
   const working = (summary?.activeAgentCount ?? 0) > 0;
 
   return (
@@ -276,6 +276,18 @@ function ProjectDetail({
         </aside>
       }
     >
+      <SectionJumpBar
+        sections={[
+          { id: anchors.description, label: "Description" },
+          {
+            id: anchors.tasks,
+            label: "Tasks",
+            count: total > 0 ? `${done}/${total}` : undefined,
+          },
+          { id: anchors.threads, label: "Threads" },
+        ]}
+      />
+
       <EditableTitle
         id={project.id}
         title={project.name}
@@ -313,35 +325,27 @@ function ProjectDetail({
         </span>
       </div>
 
-      <TasksEditor
-        value={descriptionValue}
-        onChange={(markdown) => {
-          setDraft({ projectId: project.id, markdown });
-          saverRef.current?.onChange(project.id, markdown);
-        }}
-        variant="doc"
-        className="min-h-16"
-        placeholder="Describe the project… paste or drop images"
-        onUploadImage={uploadForProject}
-        mentionItems={mentionItems}
-        onOpenThread={(threadId) => navigate.toThread(threadId)}
-      />
+      <div id={anchors.description} className="scroll-mt-10">
+        <TasksEditor
+          value={descriptionValue}
+          onChange={(markdown) => {
+            setDraft({ projectId: project.id, markdown });
+            saverRef.current?.onChange(project.id, markdown);
+          }}
+          variant="doc"
+          className="min-h-16"
+          placeholder="Describe the project… paste or drop images and files"
+          {...descriptionFiles.editorProps}
+          mentionItems={mentionItems}
+          onOpenThread={(threadId) => navigate.toThread(threadId)}
+        />
 
-      <DetailAttachments
-        attachments={attachments.data ?? []}
-        onPickFiles={onPickFiles}
-        onRemove={async (attachment) => {
-          const result = await rpc.call("deleteAttachment", {
-            attachmentId: attachment.id,
-            removeDescriptionReferences: true,
-          });
-          if (!result.ok) throw new Error(result.error.message);
-          attachments.refresh();
-        }}
-        onError={(message) => push(message)}
-      />
+        {descriptionFiles.preview}
 
-      <section className="mt-6">
+        <DetailFileActions onPickFiles={descriptionFiles.pickFiles} />
+      </div>
+
+      <section id={anchors.tasks} className="mt-6 scroll-mt-10">
         <h2 className="mb-1 text-xs font-semibold text-muted-foreground">
           Tasks
         </h2>
@@ -355,6 +359,7 @@ function ProjectDetail({
       </section>
 
       <ProjectThreads
+        anchorId={anchors.threads}
         projectId={project.id}
         linked={project.linkedBbProjectId !== null}
         onError={push}

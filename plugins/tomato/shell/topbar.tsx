@@ -7,6 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { TopbarSlotOutlet, TopbarStartOutlet } from "./topbar-slot.js";
+import { GroupingToggle } from "../views/list/threads-list.js";
+import {
+  storeListGrouping,
+  type ListGrouping,
+} from "../views/list/grouping-preference.js";
 
 interface PagerPosition {
   index: number;
@@ -184,12 +189,13 @@ export function TasksTopbar({
         );
       case "project":
         return (
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 items-center gap-1.5"
-          >
-            {allProjectsCrumb}
-          </nav>
+          <GroupingToggle
+            grouping="projects"
+            onChange={(grouping: ListGrouping) => {
+              storeListGrouping(grouping);
+              onNavigate({ kind: "all" });
+            }}
+          />
         );
       case "task":
         return (

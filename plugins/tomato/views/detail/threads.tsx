@@ -7,11 +7,7 @@ import type {
   TaskThread,
 } from "../../shared/contract.js";
 import { errorMessage } from "../../shared/errors.js";
-import {
-  PR_STATE_META,
-  THREAD_STATUS_META,
-  isActiveThread,
-} from "./meta.js";
+import { PR_STATE_META, THREAD_STATUS_META, isActiveThread } from "./meta.js";
 import { formatRelativeTime } from "../activity/time.js";
 import { PresetDialog, savePresetDraft } from "../manage/preset-dialog.js";
 import { ConfirmDialog } from "../../components/confirm-dialog.js";

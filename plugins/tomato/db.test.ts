@@ -427,9 +427,9 @@ describe("tasks storage", () => {
       expect(store.getProject(target.id)?.nextTaskNumber).toBe(3);
       expect(store.getTaskByKey("SRC-1")).toBeUndefined();
       expect(store.listTaskLabels(task.id)).toEqual([]);
-      expect(store.listComments(task.id).map((comment) => comment.body)).toEqual(
-        ["History"],
-      );
+      expect(
+        store.listComments(task.id).map((comment) => comment.body),
+      ).toEqual(["History"]);
       expect(
         store.listTaskThreads(task.id).map((thread) => thread.threadId),
       ).toEqual(["thr_moving"]);
@@ -1087,14 +1087,12 @@ describe("tasks storage", () => {
     try {
       const project = createProject(store, "ORD");
       const other = createProject(store, "OTH");
-      const [first, second, third] = ["First", "Second", "Third"].map(
-        (title) => store.createTask({ projectId: project.id, title }),
+      const [first, second, third] = ["First", "Second", "Third"].map((title) =>
+        store.createTask({ projectId: project.id, title }),
       );
       const foreign = store.createTask({ projectId: other.id, title: "Away" });
       const order = () =>
-        store
-          .listTasks({ projectId: project.id })
-          .map((task) => task.title);
+        store.listTasks({ projectId: project.id }).map((task) => task.title);
 
       store.reorderTask(third!.id, { beforeId: first!.id, afterId: null });
       expect(order()).toEqual(["First", "Third", "Second"]);
@@ -1152,9 +1150,7 @@ describe("tasks storage", () => {
         title: "Elsewhere",
       });
       const order = () =>
-        store
-          .listProjectThreads(project.id)
-          .map((thread) => thread.threadId);
+        store.listProjectThreads(project.id).map((thread) => thread.threadId);
       expect(order()).toEqual(["thr_c", "thr_b", "thr_a"]);
 
       store.reorderProjectThread(project.id, "thr_c", {
@@ -1186,13 +1182,44 @@ describe("tasks storage", () => {
     }
   });
 
+  it("has no label column on attachments after all migrations", async () => {
+    const { db, harness } = setup();
+    try {
+      const store = createTasksStore(db);
+      const project = createProject(store, "LBL");
+      const columns = db
+        .prepare<[], { name: string }>("PRAGMA table_info(attachments)")
+        .all()
+        .map((column) => column.name);
+      expect(columns).not.toContain("label");
+      const created = store.createAttachment({
+        projectId: project.id,
+        fileName: "plan.md",
+        mime: "text/markdown",
+        sizeBytes: 3,
+        blobPath: "blobs/plan/plan.md",
+        isImage: false,
+      });
+      expect(store.getAttachment(created.id)).toEqual(created);
+      expect(created).not.toHaveProperty("label");
+    } finally {
+      await harness.dispose();
+    }
+  });
+
   it("backfills project thread order newest first", async () => {
     const { db, harness } = setup();
     try {
       const store = createTasksStore(db);
       const project = createProject(store, "OLD");
       db.exec(`
-        DELETE FROM schema_version WHERE version = ${TASKS_SCHEMA_MIGRATIONS.length};
+        DELETE FROM schema_version WHERE version = ${
+          TASKS_SCHEMA_MIGRATIONS.findIndex((sql) =>
+            sql.includes(
+              "ADD COLUMN position REAL NOT NULL DEFAULT 0;\n\n    UPDATE project_threads",
+            ),
+          ) + 1
+        };
         DROP INDEX idx_project_threads_project_position;
         ALTER TABLE project_threads DROP COLUMN position;
       `);
