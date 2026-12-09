@@ -187,7 +187,7 @@ export function MinimizedChip({
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
-        event.shiftKey ||
+        !event.shiftKey ||
         event.repeat ||
         event.defaultPrevented ||
         isEditableTarget(event.target)
