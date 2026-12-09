@@ -54,15 +54,6 @@ interface ViewerHandle {
 
 const openViewers = new Set<ViewerHandle>();
 
-export function isImageViewerOpen(): boolean {
-  return openViewers.size > 0;
-}
-
-export function toggleImageActualSize(): void {
-  const viewers = [...openViewers];
-  viewers[viewers.length - 1]?.toggleActualSize();
-}
-
 export function ZoomableImage({
   src,
   alt,
@@ -101,6 +92,16 @@ export function ZoomableImage({
     if (active instanceof HTMLElement) active.blur();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Tab") event.preventDefault();
+      if (
+        (event.key === "f" || event.key === "F") &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        [...openViewers].at(-1) === handle
+      ) {
+        event.preventDefault();
+        handle.toggleActualSize();
+      }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => {

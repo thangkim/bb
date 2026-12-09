@@ -21,10 +21,6 @@ import { ThreadLinkedWork } from "./thread-header/linked-work.js";
 import { TitleDragController } from "./title-drag/controller.js";
 import { MentionOpenController } from "./mention-open/controller.js";
 import { ComposeAnchor } from "./views/tasks/composer-beside.js";
-import {
-  isImageViewerOpen,
-  toggleImageActualSize,
-} from "./components/zoomable-image.js";
 import { migrateLegacyStorageKeys } from "./shell/legacy-storage.js";
 
 export default definePluginApp((app) => {
@@ -103,13 +99,6 @@ export default definePluginApp((app) => {
     isAvailable: (context) =>
       isUntrackedSplitAvailable() && context.projectId !== null,
     run: openUntrackedThreadOnRight,
-  });
-  app.commands.register({
-    id: "image-viewer-actual-size",
-    title: "Tomato: image viewer, toggle 100% size",
-    defaultShortcut: { key: "f" },
-    isAvailable: () => isImageViewerOpen(),
-    run: toggleImageActualSize,
   });
   app.slots.experimental_appOverlay({
     id: "compose-anchor",
