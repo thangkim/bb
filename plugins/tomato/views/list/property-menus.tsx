@@ -137,12 +137,14 @@ export function PriorityEditor({
   open,
   onOpenChange,
   className,
+  children,
 }: {
   priority: Priority;
   onChange: (priority: Priority) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   className?: string;
+  children?: ReactNode;
 }) {
   const select = (next: Priority) => {
     if (next !== priority) onChange(next);
@@ -153,9 +155,13 @@ export function PriorityEditor({
         <button
           type="button"
           aria-label={`Set priority, currently ${PRIORITY_LABELS[priority]}`}
-          className={cn(PRIORITY_TRIGGER_CLASS, className)}
+          className={
+            children === undefined
+              ? cn(PRIORITY_TRIGGER_CLASS, className)
+              : className
+          }
         >
-          <PriorityTag priority={priority} />
+          {children ?? <PriorityTag priority={priority} />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -197,12 +203,14 @@ export function DueDateChip({
   open,
   onOpenChange,
   className,
+  children,
 }: {
   dueDate: string | null;
   onChange: (dueDate: string | null) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  children?: ReactNode;
 }) {
   return (
     <DropdownMenu
@@ -217,10 +225,18 @@ export function DueDateChip({
               ? "Set due date"
               : `Change due date, currently ${formatDueDate(dueDate)}`
           }
-          className={cn(CHIP_TRIGGER_CLASS, "tabular-nums", className)}
+          className={
+            children === undefined
+              ? cn(CHIP_TRIGGER_CLASS, "tabular-nums", className)
+              : className
+          }
         >
-          <Icon name="Clock" className="size-3 shrink-0" />
-          {dueDate === null ? null : formatDueDate(dueDate)}
+          {children ?? (
+            <>
+              <Icon name="Clock" className="size-3 shrink-0" />
+              {dueDate === null ? null : formatDueDate(dueDate)}
+            </>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

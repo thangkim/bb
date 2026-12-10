@@ -54,6 +54,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ParsedChips } from "../../quick-add/parsed-chips.js";
+import { useQuickParse } from "../../quick-add/use-quick-parse.js";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -409,7 +411,7 @@ function TaskChecklistRow({
   );
 }
 
-function AddTaskRow({
+export function AddTaskRow({
   projectId,
   onError,
 }: {
@@ -420,15 +422,20 @@ function AddTaskRow({
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const parse = useQuickParse(title, projectId);
 
   const submit = async () => {
-    const trimmed = title.trim();
-    if (!trimmed || busy) return;
+    const { result: parsed, effectiveProjectId } = parse;
+    if (!parsed.title || busy) return;
     setBusy(true);
     try {
       const result = await rpc.call("createTask", {
-        projectId,
-        title: trimmed,
+        projectId: effectiveProjectId,
+        title: parsed.title,
+        ...(parsed.priority === null ? {} : { priority: parsed.priority }),
+        ...(parsed.dueDate === null ? {} : { dueDate: parsed.dueDate }),
+        ...(parsed.status === null ? {} : { status: parsed.status }),
+        ...(parsed.labelIds.length === 0 ? {} : { labelIds: parsed.labelIds }),
       });
       if (result.ok) setTitle("");
       else onError(result.error.message);
@@ -476,6 +483,13 @@ function AddTaskRow({
         onBlur={() => {
           if (!title.trim()) setAdding(false);
         }}
+      />
+      <ParsedChips
+        result={parse.result}
+        projects={parse.projects}
+        labels={parse.labels}
+        today={parse.today}
+        className="shrink-0 flex-nowrap"
       />
     </div>
   );

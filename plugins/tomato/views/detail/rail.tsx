@@ -244,15 +244,17 @@ export function DueDateMenu({
   );
 }
 
-function LabelsMenu({
-  task,
+export function LabelsMenu({
+  projectId,
+  labelIds,
   labels,
-  onUpdate,
+  onChange,
   children,
 }: {
-  task: Task;
-  labels: Label[] | undefined;
-  onUpdate: (update: TaskPropertyUpdate) => void;
+  projectId: string;
+  labelIds: readonly string[];
+  labels: readonly Label[] | undefined;
+  onChange: (labelIds: string[]) => void;
   children: React.ReactNode;
 }) {
   const rpc = useTasksRpc();
@@ -266,10 +268,10 @@ function LabelsMenu({
   };
 
   const toggle = (labelId: string) => {
-    const next = task.labelIds.includes(labelId)
-      ? task.labelIds.filter((id) => id !== labelId)
-      : [...task.labelIds, labelId];
-    onUpdate({ labelIds: next });
+    const next = labelIds.includes(labelId)
+      ? labelIds.filter((id) => id !== labelId)
+      : [...labelIds, labelId];
+    onChange(next);
   };
 
   const createLabel = async (name: string) => {
@@ -277,11 +279,11 @@ function LabelsMenu({
     setCreating(true);
     try {
       const { label } = await rpc.call("createLabel", {
-        projectId: task.projectId,
+        projectId,
         name,
         color: DEFAULT_COLOR,
       });
-      onUpdate({ labelIds: [...task.labelIds, label.id] });
+      onChange([...labelIds, label.id]);
       setQuery("");
     } finally {
       setCreating(false);
@@ -346,7 +348,7 @@ function LabelsMenu({
                     onSelect={() => toggle(label.id)}
                   >
                     <span className="flex-1">{label.name}</span>
-                    {task.labelIds.includes(label.id) ? (
+                    {labelIds.includes(label.id) ? (
                       <Icon name="Check" className="size-3.5" />
                     ) : null}
                     <button
@@ -596,7 +598,12 @@ export function PropertiesRail({
             }
           />
         ))}
-        <LabelsMenu task={task} labels={labels} onUpdate={onUpdate}>
+        <LabelsMenu
+          projectId={task.projectId}
+          labelIds={task.labelIds}
+          labels={labels}
+          onChange={(labelIds) => onUpdate({ labelIds })}
+        >
           <button
             type="button"
             aria-label="Edit labels"
@@ -713,7 +720,12 @@ export function InlineProperties({
           }
         />
       ))}
-      <LabelsMenu task={task} labels={labels} onUpdate={onUpdate}>
+      <LabelsMenu
+        projectId={task.projectId}
+        labelIds={task.labelIds}
+        labels={labels}
+        onChange={(labelIds) => onUpdate({ labelIds })}
+      >
         <button
           type="button"
           aria-label="Edit labels"

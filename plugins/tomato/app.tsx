@@ -12,6 +12,7 @@ import { TaskDirectiveCard, TaskEmbedPanel } from "./views/embed/index.js";
 import { ThreadLinksOverlay } from "./thread-links/dialog.js";
 import { openThreadLinks } from "./thread-links/store.js";
 import { openProposeTask, ProposeTaskOverlay } from "./propose/overlay.js";
+import { openQuickAdd, QuickAddOverlay } from "./quick-add/overlay.js";
 import { SplitAttachController } from "./split-attach/controller.js";
 import {
   isUntrackedSplitAvailable,
@@ -108,6 +109,16 @@ export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({
     id: "propose-task",
     component: ProposeTaskOverlay,
+  });
+  app.slots.experimental_appOverlay({
+    id: "quick-add",
+    component: QuickAddOverlay,
+  });
+  app.commands.register({
+    id: "quick-add-task",
+    title: "Tomato: quick add task",
+    defaultShortcut: { key: "n", mod: true, shift: true },
+    run: openQuickAdd,
   });
   app.slots.experimental_threadAction({
     id: "create-task",
