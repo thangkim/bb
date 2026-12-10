@@ -8,6 +8,7 @@ import {
   type TasksApiStore,
 } from "../api";
 import type { Project, TaskThreadLiveStatus } from "../db";
+import { resolveBbProjectId } from "./bb-project";
 import type { ThreadsChangedEvent } from "../shared/contract";
 import { isRecentlyUntracked, markUntrackedThread } from "../shared/untracked";
 import { truncateToWidth } from "../shared/text-measure";
@@ -123,7 +124,7 @@ export function attachComposedThread(
     const task = store.tasks.getTask(target.taskId);
     if (!task) return false;
     const project = store.tasks.getProject(task.projectId);
-    if (!project || project.linkedBbProjectId !== thread.projectId) return false;
+    if (!project || resolveBbProjectId(project) !== thread.projectId) return false;
     store.transaction(() => {
       store.tasks.upsertTaskThread({
         taskId: task.id,
@@ -140,7 +141,7 @@ export function attachComposedThread(
     return true;
   }
   const project = store.tasks.getProject(target.projectId);
-  if (!project || project.linkedBbProjectId !== thread.projectId) return false;
+  if (!project || resolveBbProjectId(project) !== thread.projectId) return false;
   store.transaction(() => {
     store.tasks.upsertProjectThread({
       projectId: project.id,

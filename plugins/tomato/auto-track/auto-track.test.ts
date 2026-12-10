@@ -16,13 +16,18 @@ function setup(options: { enabled?: boolean } = {}) {
     sdk: {
       threads: {
         get: async ({ threadId }: { threadId: string }) =>
-          makeThreadResponse({ id: threadId, status: "active" }),
+          makeThreadResponse({
+            id: threadId,
+            status: "active",
+            projectId: "proj_bb",
+            title: null,
+          }),
       },
     },
   });
   const store = createStore(bb);
   registerProjectBrief(bb, store);
-  registerAutoTrack(bb, store);
+  registerAutoTrack(bb, store, () => options.enabled ?? true, 0);
   registerAgentConfiguration(bb, store, () => options.enabled ?? true);
   const linked = store.tasks.createProject({
     name: "Task plugin",
@@ -233,5 +238,79 @@ describe("auto-track new threads", () => {
 
     expect(text(result)).toMatch(/project not found: NOPE/);
     expect(store.tasks.listTasks()).toHaveLength(0);
+  });
+
+  it("creates a provisional task at once, syncs the thread title, then lets the agent refine it", async () => {
+    const { harness, store, linked, unlinked } = setup();
+    const thread = makeThreadResponse({
+      id: "thr_eager",
+      projectId: "proj_bb",
+      title: null,
+    });
+
+    await harness.emitThreadEvent("thread.created", { thread });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const [task] = store.tasks.listTasksByThreadId("thr_eager");
+    expect(task).toMatchObject({ title: "New thread", projectId: linked.id });
+
+    await harness.emitThreadEvent("thread.idle", {
+      thread: { ...thread, title: "Fix login redirect" },
+      lastAssistantText: null,
+    });
+    expect(store.tasks.getTask(task!.id)?.title).toBe("Fix login redirect");
+
+    const config = await resolve(harness, { threadId: "thr_eager" });
+    expect(config.tools.map((tool) => tool.name)).toEqual([TRACK_THREAD_TOOL]);
+    expect(config.instructions).toContain("provisional");
+
+    const result = await harness.callAgentTool(
+      TRACK_THREAD_TOOL,
+      { project: "BS", title: "Fix branch picker" },
+      { threadId: "thr_eager" },
+    );
+    expect(text(result)).toMatch(/Tracked this thread as BS-\d+/);
+    expect(store.tasks.listTasksByThreadId("thr_eager")).toHaveLength(1);
+    const refined = store.tasks.listTasksByThreadId("thr_eager")[0];
+    expect(refined).toMatchObject({
+      title: "Fix branch picker",
+      projectId: unlinked.id,
+    });
+
+    const again = await harness.callAgentTool(
+      TRACK_THREAD_TOOL,
+      { project: "TP", title: "Another title" },
+      { threadId: "thr_eager" },
+    );
+    expect(text(again)).toMatch(/already tracked/);
+  });
+
+  it("keeps a task title the user changed and skips ineligible threads", async () => {
+    const { harness, store } = setup();
+    const thread = makeThreadResponse({
+      id: "thr_edit",
+      projectId: "proj_bb",
+      title: "First title",
+    });
+    await harness.emitThreadEvent("thread.created", { thread });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const [task] = store.tasks.listTasksByThreadId("thr_edit");
+    store.tasks.updateTask(task!.id, { title: "My own title" });
+
+    await harness.emitThreadEvent("thread.idle", {
+      thread: { ...thread, title: "Generated title" },
+      lastAssistantText: null,
+    });
+    expect(store.tasks.getTask(task!.id)?.title).toBe("My own title");
+
+    await harness.emitThreadEvent("thread.created", {
+      thread: makeThreadResponse({
+        id: "thr_child",
+        projectId: "proj_bb",
+        parentThreadId: "thr_edit",
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(store.tasks.listTasksByThreadId("thr_child")).toHaveLength(0);
   });
 });

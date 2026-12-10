@@ -97,21 +97,36 @@ describe("project composer threads", () => {
     ).toEqual(["thr_user"]);
   });
 
-  it("attaches nothing without a claim and refuses unlinked projects", async () => {
+  it("attaches nothing without a claim", async () => {
     const { harness, store, project } = setup();
     await harness.emitThreadEvent("thread.created", {
       thread: makeThreadResponse({ id: "thr_plain", projectId: "proj_launch" }),
     });
     expect(store.tasks.listProjectThreads(project.id)).toEqual([]);
 
+  });
+
+  it("claims the personal project for an unlinked project and attaches its thread", async () => {
+    const { harness, store } = setup();
     const unlinked = store.tasks.createProject({
       name: "Loose",
       prefix: "LSE",
       color: "green",
     });
-    await expect(compose(harness, unlinked.id)).rejects.toThrow(
-      /not linked to a bb project/,
-    );
+    await expect(compose(harness, unlinked.id)).resolves.toEqual({
+      bbProjectId: "proj_personal",
+    });
+    await harness.emitThreadEvent("thread.created", {
+      thread: makeThreadResponse({
+        id: "thr_personal",
+        projectId: "proj_personal",
+      }),
+    });
+    expect(
+      store.tasks
+        .listProjectThreads(unlinked.id)
+        .map((entry) => entry.threadId),
+    ).toEqual(["thr_personal"]);
   });
 
   it("renames an attached project thread once bb titles it", async () => {
@@ -211,7 +226,7 @@ describe("task composer threads", () => {
     });
     await expect(
       harness.callRpc("taskThreadsCompose", { taskId: task.id }),
-    ).rejects.toThrow(/not linked to a bb project/);
+    ).resolves.toEqual({ bbProjectId: "proj_personal" });
   });
 });
 

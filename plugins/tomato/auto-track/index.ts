@@ -1,6 +1,7 @@
 import type {
   BbPluginApi,
   PluginAgentConfigurationContext,
+  PluginThreadEventPayloads,
 } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { registerHandlers, type TasksApiStore } from "../api";
@@ -8,7 +9,14 @@ import { readBrief } from "../brief/brief";
 import { handlers as delegationHandlers } from "../delegate";
 import { delegationRpcContract } from "../delegate/contract";
 import { tasksRpcContract, type Project } from "../shared/contract";
-import { isUntrackedThread } from "../shared/untracked";
+import { isRecentlyUntracked, isUntrackedThread } from "../shared/untracked";
+import {
+  clearProvisional,
+  getProvisional,
+  setProvisional,
+} from "./provisional";
+
+export { getProvisional };
 
 export const TRACK_THREAD_TOOL = "tomato_track_thread";
 
@@ -19,6 +27,8 @@ const SUMMARY_MAX_CHARS = 90;
 const EXAMPLE_LIMIT = 8;
 const EXAMPLE_MAX_WORDS = 5;
 const EXAMPLE_SCAN = 80;
+const PLACEHOLDER_TITLE = "New thread";
+const EAGER_DELAY_MS = 1500;
 const CLOSED_STATUSES = new Set<Project["status"]>(["done", "canceled"]);
 
 export function shouldAutoTrack(
@@ -37,7 +47,24 @@ export function isTrackableThread(
   if (context.thread.parentThreadId !== null) return false;
   if (context.thread.sourceThreadId !== null) return false;
   if (isUntrackedThread(context.thread.id, context.pluginMetadata)) return false;
-  return store.tasks.listTasksByThreadId(context.thread.id).length === 0;
+  const tasks = store.tasks.listTasksByThreadId(context.thread.id);
+  if (tasks.length === 0) return true;
+  return hasOpenProvisional(store, context.thread.id);
+}
+
+export function hasOpenProvisional(
+  store: TasksApiStore,
+  threadId: string,
+): boolean {
+  const entry = getProvisional(threadId);
+  if (!entry || entry.offered) return false;
+  const tasks = store.tasks.listTasksByThreadId(threadId);
+  return tasks.length === 1 && tasks[0]?.id === entry.taskId;
+}
+
+export function markProvisionalOffered(threadId: string): void {
+  const entry = getProvisional(threadId);
+  if (entry) entry.offered = true;
 }
 
 export function projectTrackInstructions(
@@ -124,9 +151,9 @@ export function autoTrackInstructions(
       ? ` Match the user's own titles: ${examples.map((title) => JSON.stringify(title)).join(", ")}.`
       : "";
   return [
-    `This thread is not tracked in Tomato yet. Before you start on the user's first message, call ${TRACK_THREAD_TOOL} once with the project this work belongs to and a task title.`,
+    `This thread has a provisional Tomato task. Before you start on the user's first message, call ${TRACK_THREAD_TOOL} once with the project this work belongs to and a task title.`,
     `The title names the work in 2-5 words (40 characters at most): sentence case, no project name, no trailing period.${style}`,
-    `Pick the project from this list by what the work is about; if none clearly fits, do not call the tool:`,
+    `Pick the project from this list by what the work is about. Always call the tool: if no project fits well, use the closest one, preferring the first listed.`,
     list,
   ].join("\n");
 }
@@ -135,9 +162,94 @@ function errorResult(message: string) {
   return { content: [{ type: "text" as const, text: message }], isError: true };
 }
 
-export function registerAutoTrack(bb: BbPluginApi, store: TasksApiStore): void {
+type EventThread = PluginThreadEventPayloads["thread.created"]["thread"];
+
+function threadTitle(thread: EventThread): string {
+  const title = (thread.title ?? thread.titleFallback ?? "").trim();
+  return title === "" ? PLACEHOLDER_TITLE : oneLine(title, 120);
+}
+
+export function registerAutoTrack(
+  bb: BbPluginApi,
+  store: TasksApiStore,
+  autoTrackEnabled: () => boolean,
+  eagerDelayMs: number = EAGER_DELAY_MS,
+): void {
   const tasks = registerHandlers(bb, store);
   const delegation = delegationHandlers(bb, store);
+
+  async function createProvisionalTask(
+    thread: EventThread,
+    fresh: EventThread,
+  ): Promise<void> {
+    if (!autoTrackEnabled()) return;
+    if (thread.parentThreadId !== null || thread.sourceThreadId !== null) return;
+    if (thread.originKind !== null || thread.originPluginId !== null) return;
+    if (thread.visibility !== "visible" || thread.deletedAt !== null) return;
+    if (isRecentlyUntracked(thread.id)) return;
+    if (store.tasks.listTasksByThreadId(thread.id).length > 0) return;
+    if (store.tasks.listProjectsByThreadId(thread.id).length > 0) return;
+    const project = candidateProjects(store, thread.projectId)[0];
+    if (!project) return;
+    const title = threadTitle(fresh);
+    const created = await tasks.createTask(
+      tasksRpcContract.createTask.input.parse({ projectId: project.id, title }),
+    );
+    if (!created.ok) return;
+    await delegation.taskThreadsAttach(
+      delegationRpcContract.taskThreadsAttach.input.parse({
+        taskId: created.task.id,
+        threadId: thread.id,
+      }),
+    );
+    setProvisional(thread.id, {
+      taskId: created.task.id,
+      title,
+      offered: false,
+    });
+  }
+
+  async function syncProvisionalTitle(thread: EventThread): Promise<void> {
+    const entry = getProvisional(thread.id);
+    if (!entry) return;
+    const next = threadTitle(thread);
+    if (next === entry.title || next === PLACEHOLDER_TITLE) return;
+    const task = store.tasks.getTask(entry.taskId);
+    if (!task || task.title !== entry.title) return;
+    const updated = await tasks.updateTask(
+      tasksRpcContract.updateTask.input.parse({
+        taskId: task.id,
+        title: next,
+        authorName: "Tomato",
+      }),
+    );
+    if (updated.ok) entry.title = next;
+  }
+
+  function guarded(work: () => Promise<void>): void {
+    work().catch((error: unknown) => {
+      bb.log.warn(
+        `auto-track failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  }
+
+  bb.events.on("thread.created", ({ thread }) => {
+    setTimeout(
+      () =>
+        guarded(async () => {
+          const fresh = await bb.sdk.threads.get({ threadId: thread.id });
+          await createProvisionalTask(thread, fresh);
+        }),
+      eagerDelayMs,
+    );
+  });
+  bb.events.on("thread.active", ({ thread }) => {
+    guarded(() => syncProvisionalTitle(thread));
+  });
+  bb.events.on("thread.idle", ({ thread }) => {
+    guarded(() => syncProvisionalTitle(thread));
+  });
 
   bb.agents.registerTool({
     name: TRACK_THREAD_TOOL,
@@ -161,7 +273,11 @@ export function registerAutoTrack(bb: BbPluginApi, store: TasksApiStore): void {
       .strict(),
     async execute({ project: address, title }, ctx) {
       const existing = store.tasks.listTasksByThreadId(ctx.threadId)[0];
-      if (existing) return `This thread is already tracked as ${existing.key}.`;
+      const provisional = getProvisional(ctx.threadId);
+      const refining = existing !== undefined && provisional?.taskId === existing.id;
+      if (existing && !refining) {
+        return `This thread is already tracked as ${existing.key}.`;
+      }
       const prefix = address.trim().toUpperCase();
       const project = store.tasks
         .listProjects()
@@ -179,6 +295,30 @@ export function registerAutoTrack(bb: BbPluginApi, store: TasksApiStore): void {
         return errorResult(
           `title is too long; use 2-5 words, for example "Fix empty space"`,
         );
+      }
+      if (existing && refining) {
+        let current = existing;
+        if (existing.projectId !== project.id) {
+          const moved = await tasks.moveTaskToProject(
+            tasksRpcContract.moveTaskToProject.input.parse({
+              taskId: existing.id,
+              projectId: project.id,
+              authorName: "Tomato",
+            }),
+          );
+          if (!moved.ok) return errorResult(moved.error.message);
+          current = moved.task;
+        }
+        const renamed = await tasks.updateTask(
+          tasksRpcContract.updateTask.input.parse({
+            taskId: current.id,
+            title: trimmed,
+            authorName: "Tomato",
+          }),
+        );
+        if (!renamed.ok) return errorResult(renamed.error.message);
+        clearProvisional(ctx.threadId);
+        return `Tracked this thread as ${renamed.task.key} "${renamed.task.title}" in ${project.prefix}.`;
       }
       const created = await tasks.createTask(
         tasksRpcContract.createTask.input.parse({

@@ -73,7 +73,7 @@ export default async function plugin(bb: BbPluginApi) {
   registerProjectMentions(bb, store);
   registerMentionAttach(bb, store);
   registerProjectBrief(bb, store);
-  registerAutoTrack(bb, store);
+  registerAutoTrack(bb, store, () => autoTrackEnabled);
   registerPropose(bb, store);
   registerAgentConfiguration(bb, store, () => autoTrackEnabled);
   await registerLifecycle(bb, store);

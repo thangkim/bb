@@ -2347,8 +2347,11 @@ describe("bb tomato CLI", () => {
     await harness.dispose();
   });
 
-  it("returns a friendly dispatch error when the task project is not linked", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
+  it("dispatches into a projectless thread when the task project is not linked", async () => {
+    const { bb, harness } = createFakePluginHost({
+      pluginId: "tasks",
+      sdk: { threads: { spawn: async () => ({ id: "thr_personal_cli" }) } },
+    });
     await plugin(bb);
     stdout(
       await harness.runCli([
@@ -2392,21 +2395,13 @@ describe("bb tomato CLI", () => {
       "--preset",
       "CLI worker",
     ]);
-    expect(result).toEqual({
-      exitCode: 1,
-      stdout: "",
-      stderr: 'Project "Unlinked CLI" is not linked to a bb project\n',
-    });
-    const aliased = await harness.runCli([
-      "delegate",
-      "UNL-1",
-      "--preset",
-      "CLI worker",
+    expect(result.exitCode).toBe(0);
+    expect(harness.sdk.callsTo("threads.spawn")[0]).toMatchObject([
+      {
+        projectId: "proj_personal",
+        environment: { type: "host", workspace: { type: "personal" } },
+      },
     ]);
-    expect(aliased.stderr).toBe(
-      'Project "Unlinked CLI" is not linked to a bb project\n',
-    );
-    expect(harness.sdk.callsTo("threads.spawn")).toEqual([]);
 
     await harness.dispose();
   });

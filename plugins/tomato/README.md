@@ -47,6 +47,9 @@ bb tomato preset list
 bb tomato delegate PROD-1 --preset "GPT-5.6 · high"
 ```
 
+A tracker project with no linked bb project still starts threads. Delegate and
+the new-thread actions open a projectless ("Don't work in a project") thread.
+
 When the CLI runs inside a linked bb project, `create` and `list` infer the
 tracker project, so `--project` can be omitted. Task keys are case-insensitive
 at the CLI boundary. You can also delegate from a task's **Delegate** menu,
@@ -156,11 +159,14 @@ top-level threads you start yourself qualify. Threads that are already attached,
 side chats, forks, and agent-started threads are left alone, and so are later
 messages in the thread.
 
-New threads that mention nothing are tracked automatically. When a thread starts without a task or
-project attached, its agent picks the best-fitting open project (one linked to
-the thread's bb project, or one with no bb link), files a 2-5 word task modeled
-on your recent task titles, and attaches the thread to it. Side chats, forks,
-and child threads are skipped, and so is work that fits no project. Turn it off
+New threads that mention nothing are tracked automatically. About 1.5 s after a
+thread starts without a task or project, Tomato files a task titled with the
+thread's title ("New thread" until bb writes one) in a project linked to the
+thread's bb project, or the first open project with no bb link, and attaches the
+thread. The task title follows the thread title until you edit it. On the first
+turn the agent may move the task to the best-fitting project and give it a 2-5
+word title modeled on your recent task titles. Side chats, forks, and child
+threads are skipped. Turn it off
 with **Track new threads as tasks** in Settings → Plugins → Tomato, or
 `bb plugin config tomato set autoTrackThreads false`. A thread attached to a
 project but not to a task also gets a task, filed in that project from the first

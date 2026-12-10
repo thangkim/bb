@@ -30,6 +30,7 @@ import {
 import { displayName } from "../shared/display-name";
 import { errorMessage } from "../shared/errors";
 import { truncateToWidth } from "../shared/text-measure";
+import { PERSONAL_BB_PROJECT_ID, resolveBbProjectId } from "./bb-project";
 import { delegationRpcContract } from "./contract";
 import {
   attachSplitThread,
@@ -54,7 +55,7 @@ const presetExecutionSchema = z
   })
   .strict();
 
-type DelegationErrorCode = "project_not_linked" | "spawn_target_invalid";
+type DelegationErrorCode = "spawn_target_invalid";
 
 class DelegationError extends Error {
   constructor(
@@ -211,14 +212,6 @@ function requirePreset(store: TasksStore, presetId: string): Preset {
   return preset;
 }
 
-function requireLinkedBbProject(project: Project): string {
-  if (project.linkedBbProjectId) return project.linkedBbProjectId;
-  throw new DelegationError(
-    "project_not_linked",
-    `Project "${project.name}" is not linked to a bb project`,
-  );
-}
-
 function collectAttachments(
   store: TasksStore,
   taskId: string,
@@ -281,7 +274,10 @@ async function spawnPresetThread(
     serviceTier: preset.serviceTier,
     permissionMode: preset.permissionMode,
   });
-  const environment = await presetSpawnEnvironment(bb, preset);
+  const environment: SpawnEnvironment =
+    input.projectId === PERSONAL_BB_PROJECT_ID
+      ? { type: "host", workspace: { type: "personal" } }
+      : await presetSpawnEnvironment(bb, preset);
   return bb.sdk.threads
     .spawn({
       projectId: input.projectId,
@@ -384,7 +380,7 @@ export function handlers(
     async delegate(input) {
       const task = requireTask(store.tasks, input.taskId);
       const project = requireProject(store.tasks, task.projectId);
-      const linkedBbProjectId = requireLinkedBbProject(project);
+      const linkedBbProjectId = resolveBbProjectId(project);
       const preset = requirePreset(store.tasks, input.presetId);
       const comments = store.tasks.listComments(task.id);
       const recentComments = comments.slice(-5);
@@ -457,7 +453,7 @@ export function handlers(
 
     async delegateProject(input) {
       const project = requireProject(store.tasks, input.projectId);
-      const linkedBbProjectId = requireLinkedBbProject(project);
+      const linkedBbProjectId = resolveBbProjectId(project);
       const preset = requirePreset(store.tasks, input.presetId);
       const title = projectThreadTitle(project);
       const prompt = buildProjectSeedPrompt({
@@ -553,7 +549,7 @@ export function handlers(
 
     projectThreadsCompose(input) {
       const project = requireProject(store.tasks, input.projectId);
-      const bbProjectId = requireLinkedBbProject(project);
+      const bbProjectId = resolveBbProjectId(project);
       composeClaimsFor(bb).claim(bbProjectId, {
         kind: "project",
         projectId: project.id,
@@ -564,7 +560,7 @@ export function handlers(
     taskThreadsCompose(input) {
       const task = requireTask(store.tasks, input.taskId);
       const project = requireProject(store.tasks, task.projectId);
-      const bbProjectId = requireLinkedBbProject(project);
+      const bbProjectId = resolveBbProjectId(project);
       composeClaimsFor(bb).claim(bbProjectId, {
         kind: "task",
         taskId: task.id,

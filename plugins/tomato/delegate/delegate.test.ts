@@ -394,10 +394,10 @@ describe("task delegation", () => {
     await harness.dispose();
   });
 
-  it("fails before spawning when the task project is not linked to bb", async () => {
+  it("spawns a projectless thread when the task project is not linked to bb", async () => {
     const { bb, harness } = createFakePluginHost({
       pluginId: "tasks",
-      sdk: { threads: { spawn: async () => ({ id: "thr_never" }) } },
+      sdk: { threads: { spawn: async () => ({ id: "thr_personal" }) } },
     });
     const store = createStore(bb);
     const project = store.tasks.createProject({
@@ -407,18 +407,21 @@ describe("task delegation", () => {
     });
     const task = store.tasks.createTask({
       projectId: project.id,
-      title: "Cannot delegate yet",
+      title: "Start without a folder",
     });
     registerDelegation(bb, store);
     const preset = createTestPreset(store);
 
-    await expect(
-      harness.callRpc("delegate", { taskId: task.id, presetId: preset.id }),
-    ).rejects.toMatchObject({
-      code: "handler_error",
-      message: 'Project "Unlinked" is not linked to a bb project',
-    });
-    expect(harness.sdk.callsTo("threads.spawn")).toEqual([]);
+    await harness.callRpc("delegate", { taskId: task.id, presetId: preset.id });
+
+    const [spawn] = harness.sdk.callsTo("threads.spawn");
+    expect(spawn).toMatchObject([
+      {
+        projectId: "proj_personal",
+        environment: { type: "host", workspace: { type: "personal" } },
+      },
+    ]);
+    expect(store.tasks.listTaskThreads(task.id)).toHaveLength(1);
 
     await harness.dispose();
   });
@@ -614,8 +617,11 @@ describe("project delegation", () => {
     await harness.dispose();
   });
 
-  it("fails before spawning when the project is not linked to bb", async () => {
-    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
+  it("spawns a projectless project thread when the project is not linked to bb", async () => {
+    const { bb, harness } = createFakePluginHost({
+      pluginId: "tasks",
+      sdk: { threads: { spawn: async () => ({ id: "thr_personal" }) } },
+    });
     const store = createStore(bb);
     const project = store.tasks.createProject({
       name: "Unlinked",
@@ -625,16 +631,18 @@ describe("project delegation", () => {
     registerDelegation(bb, store);
     const preset = createTestPreset(store);
 
-    await expect(
-      harness.callRpc("delegateProject", {
-        projectId: project.id,
-        presetId: preset.id,
-      }),
-    ).rejects.toMatchObject({
-      message: 'Project "Unlinked" is not linked to a bb project',
+    await harness.callRpc("delegateProject", {
+      projectId: project.id,
+      presetId: preset.id,
     });
-    expect(harness.sdk.callsTo("threads.spawn")).toEqual([]);
-    expect(store.tasks.listProjectThreads(project.id)).toEqual([]);
+
+    expect(harness.sdk.callsTo("threads.spawn")[0]).toMatchObject([
+      {
+        projectId: "proj_personal",
+        environment: { type: "host", workspace: { type: "personal" } },
+      },
+    ]);
+    expect(store.tasks.listProjectThreads(project.id)).toHaveLength(1);
 
     await harness.dispose();
   });
