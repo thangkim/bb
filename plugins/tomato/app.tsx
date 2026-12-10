@@ -120,6 +120,20 @@ export default definePluginApp((app) => {
     defaultShortcut: { key: "n", mod: true, shift: true },
     run: openQuickAdd,
   });
+  app.commands.register({
+    id: "attach-thread",
+    title: "Tomato: attach this thread to a task",
+    defaultShortcut: { key: "m", mod: true, shift: true },
+    isAvailable: (context) =>
+      context.threadId !== null && context.projectId !== null,
+    run: (context) => {
+      if (context.threadId === null || context.projectId === null) return;
+      openThreadLinks({
+        threadId: context.threadId,
+        projectId: context.projectId,
+      });
+    },
+  });
   app.slots.experimental_threadAction({
     id: "create-task",
     title: "Create Tomato task…",
@@ -140,6 +154,7 @@ export default definePluginApp((app) => {
     group: experimental_THREAD_ACTION_GROUPS.organize,
     item: ({ thread }) => ({
       label: "Attach to Tomato…",
+      detail: "⇧⌘M",
       icon: "ListTodo",
       run: () => {
         openThreadLinks({ threadId: thread.id, projectId: thread.projectId });
