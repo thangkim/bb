@@ -667,7 +667,12 @@ describe("projects list", () => {
         name: "Show attached threads",
       }),
     );
-    fireEvent.click(await within(row).findByRole("button", { name: /Worker/ }));
+    fireEvent.click(
+      await within(row).findByRole("button", { name: /Worker/ }),
+      {
+        metaKey: true,
+      },
+    );
     expect(slot.navigateCalls).toEqual([
       { method: "toThread", threadId: "thr_W1", options: { split: true } },
     ]);
@@ -756,6 +761,12 @@ describe("projects list", () => {
     expect(slot.navigateCalls).toContainEqual({
       method: "toThread",
       threadId: "thr_P1",
+      options: { split: false },
+    });
+    fireEvent.click(threadButton, { metaKey: true });
+    expect(slot.navigateCalls).toContainEqual({
+      method: "toThread",
+      threadId: "thr_P1",
       options: { split: true },
     });
   });
@@ -789,7 +800,7 @@ describe("projects list", () => {
     });
     expect(parent.parentElement?.contains(sideChat)).toBe(true);
     expect(other.parentElement?.contains(sideChat)).toBe(false);
-    fireEvent.click(sideChat);
+    fireEvent.click(sideChat, { metaKey: true });
     expect(slot.navigateCalls).toContainEqual({
       method: "toThread",
       threadId: "thr_S1",
@@ -855,7 +866,7 @@ describe("projects list", () => {
     const other = row.querySelector('[data-task-thread-id="thr_W2"]');
     expect(parent?.contains(sideChat)).toBe(true);
     expect(other?.contains(sideChat)).toBe(false);
-    fireEvent.click(sideChat);
+    fireEvent.click(sideChat, { metaKey: true });
     expect(slot.navigateCalls).toContainEqual({
       method: "toThread",
       threadId: "thr_S1",
@@ -1139,7 +1150,12 @@ describe("projects list", () => {
         name: "Show attached threads",
       }),
     );
-    fireEvent.click(await within(row).findByRole("button", { name: /Worker/ }));
+    fireEvent.click(
+      await within(row).findByRole("button", { name: /Worker/ }),
+      {
+        metaKey: true,
+      },
+    );
     expect(slot.navigateCalls).toContainEqual({
       method: "toThread",
       threadId: "thr_W1",

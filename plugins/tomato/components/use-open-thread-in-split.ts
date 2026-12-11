@@ -1,10 +1,13 @@
 import { useCallback } from "react";
 import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 
-export function useOpenThreadInSplit(): (threadId: string) => void {
+export function useOpenThreadInSplit(): (
+  threadId: string,
+  split?: boolean,
+) => void {
   const navigate = useBbNavigate();
   return useCallback(
-    (threadId: string) => navigate.toThread(threadId, { split: true }),
+    (threadId: string, split = true) => navigate.toThread(threadId, { split }),
     [navigate],
   );
 }

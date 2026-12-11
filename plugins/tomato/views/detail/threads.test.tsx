@@ -254,7 +254,7 @@ describe("task detail side chats", () => {
     expect(
       sideChat.closest('[data-side-chats="thr_worker000"]'),
     ).not.toBeNull();
-    fireEvent.click(sideChat);
+    fireEvent.click(sideChat, { metaKey: true });
     expect(slot.navigateCalls).toContainEqual({
       method: "toThread",
       threadId: "thr_side0001",

@@ -27,7 +27,7 @@ export function ThreadLink({
       type="button"
       aria-label={statusLabel === null ? title : `${title} — ${statusLabel}`}
       data-active-thread={active || undefined}
-      onClick={() => openThread(threadId)}
+      onClick={(event) => openThread(threadId, event.metaKey || event.ctrlKey)}
       className={cn(
         "relative z-10 flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:text-foreground",
         active
