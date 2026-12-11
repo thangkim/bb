@@ -163,6 +163,7 @@ interface TaskChecklistRowProps {
   unarchivedThreadIds: ReadonlySet<string> | null;
   onEdit: TaskEditFn;
   onDelete: () => void;
+  onDuplicate: () => void;
   onMoveToProject: (projectId: string) => void;
   onError: (message: string) => void;
 }
@@ -217,6 +218,7 @@ function TaskChecklistRow({
   unarchivedThreadIds,
   onEdit,
   onDelete,
+  onDuplicate,
   onMoveToProject,
   onError,
 }: TaskChecklistRowProps) {
@@ -243,6 +245,7 @@ function TaskChecklistRow({
       task={task}
       onEdit={onEdit}
       onDelete={onDelete}
+      onDuplicate={onDuplicate}
       projectLabels={projectLabels}
       otherProjects={otherProjects}
       onMoveToProject={onMoveToProject}
@@ -586,7 +589,7 @@ export function TaskChecklist({
 
   return (
     <div className={cn("flex flex-col", className)} {...reorderList.listProps}>
-      {displayTasks.map((task) => (
+      {displayTasks.map((task, index) => (
         <TaskChecklistRow
           key={task.id}
           task={task}
@@ -601,6 +604,7 @@ export function TaskChecklist({
           unarchivedThreadIds={unarchivedThreadIds}
           onEdit={editTask}
           onDelete={() => edits.remove(task)}
+          onDuplicate={() => edits.duplicate(task, displayTasks[index + 1])}
           onMoveToProject={(targetId) => moveTask(task.id, targetId)}
           onError={onError}
         />

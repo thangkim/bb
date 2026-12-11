@@ -420,10 +420,90 @@ export function ProjectContextMenu({
   );
 }
 
+function MoveToProjectSubmenu({
+  projects,
+  onMove,
+}: {
+  projects: readonly Project[];
+  onMove: (projectId: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const needle = query.trim().toLowerCase();
+  const visible = projects.filter((project) =>
+    project.name.toLowerCase().includes(needle),
+  );
+  return (
+    <ContextMenuSub onOpenChange={(open) => open && setQuery("")}>
+      <ContextMenuSubTrigger>
+        <Icon name="ArrowRight" className="size-3.5" />
+        <span>Move to project</span>
+      </ContextMenuSubTrigger>
+      <ContextMenuSubContent
+        className="min-w-48"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          inputRef.current?.focus();
+        }}
+      >
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget
+                .closest<HTMLElement>('[role="menu"]')
+                ?.querySelector<HTMLElement>('[role="menuitem"]')
+                ?.focus();
+              return;
+            }
+            if (event.key === "Enter" && visible.length > 0) {
+              event.preventDefault();
+              event.stopPropagation();
+              onMove(visible[0]!.id);
+              return;
+            }
+            if (event.key !== "Escape" && event.key !== "ArrowLeft") {
+              event.stopPropagation();
+            }
+          }}
+          placeholder="Search projects…"
+          aria-label="Search projects"
+          className="mb-1 w-full rounded-sm border border-input bg-transparent px-2 py-1 text-xs outline-none placeholder:text-subtle-foreground focus:border-ring"
+        />
+        <div className="max-h-64 overflow-y-auto">
+          {visible.map((project) => (
+            <ContextMenuItem
+              key={project.id}
+              onSelect={() => onMove(project.id)}
+            >
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0 rounded-sm"
+                style={{ backgroundColor: project.color }}
+              />
+              <span className="truncate">{project.name}</span>
+            </ContextMenuItem>
+          ))}
+          {visible.length === 0 ? (
+            <div className="px-2 py-1.5 text-xs text-subtle-foreground">
+              No projects found
+            </div>
+          ) : null}
+        </div>
+      </ContextMenuSubContent>
+    </ContextMenuSub>
+  );
+}
+
 export function TaskContextMenu({
   task,
   onEdit,
   onDelete,
+  onDuplicate,
   projectLabels,
   otherProjects,
   onMoveToProject,
@@ -433,6 +513,7 @@ export function TaskContextMenu({
   task: Task;
   onEdit: TaskEditFn;
   onDelete: () => void;
+  onDuplicate: () => void;
   projectLabels: readonly Label[];
   otherProjects: readonly Project[];
   onMoveToProject: (projectId: string) => void;
@@ -453,6 +534,24 @@ export function TaskContextMenu({
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent
         className="min-w-44"
+        onKeyDown={(event) => {
+          if (event.altKey) return;
+          const key = event.key.toLowerCase();
+          const mod = event.metaKey || event.ctrlKey;
+          const action =
+            key === "r" && !mod
+              ? "rename"
+              : key === "d"
+                ? mod
+                  ? "duplicate"
+                  : "delete"
+                : null;
+          if (action === null) return;
+          event.preventDefault();
+          event.currentTarget
+            .querySelector<HTMLElement>(`[data-task-action="${action}"]`)
+            ?.click();
+        }}
         onCloseAutoFocus={(event) => {
           if (!renameRequested.current) return;
           renameRequested.current = false;
@@ -467,6 +566,7 @@ export function TaskContextMenu({
         </ContextMenuItem>
 
         <ContextMenuItem
+          data-task-action="rename"
           onSelect={() => {
             renameRequested.current = true;
             onRename();
@@ -474,6 +574,13 @@ export function TaskContextMenu({
         >
           <Icon name="Edit" className="size-3.5" />
           <span>Rename</span>
+          <ContextMenuShortcut>R</ContextMenuShortcut>
+        </ContextMenuItem>
+
+        <ContextMenuItem data-task-action="duplicate" onSelect={onDuplicate}>
+          <Icon name="Copy" className="size-3.5" />
+          <span>Duplicate task</span>
+          <ContextMenuShortcut>⌘D</ContextMenuShortcut>
         </ContextMenuItem>
 
         <ContextMenuSub>
@@ -536,36 +643,21 @@ export function TaskContextMenu({
         ) : null}
 
         {otherProjects.length > 0 ? (
-          <ContextMenuSub>
-            <ContextMenuSubTrigger>
-              <Icon name="ArrowRight" className="size-3.5" />
-              <span>Move to project</span>
-            </ContextMenuSubTrigger>
-            <ContextMenuSubContent className="min-w-48">
-              {otherProjects.map((project) => (
-                <ContextMenuItem
-                  key={project.id}
-                  onSelect={() => onMoveToProject(project.id)}
-                >
-                  <span
-                    aria-hidden
-                    className="size-2.5 shrink-0 rounded-sm"
-                    style={{ backgroundColor: project.color }}
-                  />
-                  <span className="truncate">{project.name}</span>
-                </ContextMenuItem>
-              ))}
-            </ContextMenuSubContent>
-          </ContextMenuSub>
+          <MoveToProjectSubmenu
+            projects={otherProjects}
+            onMove={onMoveToProject}
+          />
         ) : null}
 
         <ContextMenuSeparator />
         <ContextMenuItem
+          data-task-action="delete"
           className="text-destructive focus:text-destructive"
           onSelect={() => setConfirmDelete(true)}
         >
           <Icon name="Trash2" className="size-3.5" />
           <span>Delete task</span>
+          <ContextMenuShortcut>D</ContextMenuShortcut>
         </ContextMenuItem>
       </ContextMenuContent>
       <ConfirmDialog

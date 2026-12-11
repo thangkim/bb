@@ -24,6 +24,7 @@ interface ListTaskEditController {
     after: Task | undefined,
   ) => void;
   remove: (task: Task) => void;
+  duplicate: (task: Task, next: Task | undefined) => void;
 }
 
 export function useListTaskEdits(
@@ -108,7 +109,39 @@ export function useListTaskEdits(
     [rpc, onErrorRef],
   );
 
+  const duplicate = useCallback(
+    (task: Task, next: Task | undefined) => {
+      void rpc
+        .call("createTask", {
+          projectId: task.projectId,
+          title: task.title,
+          description: task.description,
+          status: task.status === "done" ? "todo" : task.status,
+          priority: task.priority,
+          dueDate: task.dueDate,
+          labelIds: [...task.labelIds],
+        })
+        .then(
+          async (result) => {
+            if (!result.ok) {
+              onErrorRef.current(result.error.message);
+              return;
+            }
+            await rpc.call("reorderTask", {
+              taskId: result.task.id,
+              beforeTaskId: task.id,
+              afterTaskId: next?.id ?? null,
+            });
+          },
+        )
+        .catch((error: unknown) => {
+          onErrorRef.current(errorMessage(error));
+        });
+    },
+    [rpc, onErrorRef],
+  );
+
   const pending = useMemo(() => pendingIds(entries), [entries]);
 
-  return { entries, pending, edit, reorder, remove };
+  return { entries, pending, edit, reorder, remove, duplicate };
 }
