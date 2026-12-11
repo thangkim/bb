@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { UrlLink, useRpc } from "@get-bb/plugin-sdk/app";
+import { HugeiconsIcon } from "@hugeicons/react";
+import Unlink01Icon from "@hugeicons/core-free-icons/Unlink01Icon";
 import type { DelegationRpcContract } from "../../delegate/contract.js";
 import type {
   Preset,
@@ -85,7 +87,18 @@ function ThreadCard({
   const meta = THREAD_STATUS_META[thread.liveStatus];
   return (
     <div className="mb-2 flex flex-col gap-1">
-      <div className="flex flex-col gap-1 rounded-md border border-border bg-card px-3 py-2 shadow-2xs">
+      <div
+        className="group/thread flex cursor-pointer flex-col gap-1 rounded-md border border-border bg-card px-3 py-2 shadow-2xs hover:border-input"
+        onClick={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a, button")
+          ) {
+            return;
+          }
+          openThread(thread.threadId, event.metaKey || event.ctrlKey);
+        }}
+      >
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1 truncate text-sm font-medium">
             {title}
@@ -94,7 +107,7 @@ function ThreadCard({
             type="button"
             aria-label={`Open thread ${title}`}
             title="Open thread"
-            className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-state-hover hover:text-foreground"
+            className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-state-hover hover:text-foreground focus-visible:opacity-100 group-hover/thread:opacity-100 pointer-coarse:opacity-100"
             onClick={() => openThread(thread.threadId)}
           >
             <Icon name="ArrowUpRight" className="size-3.5" />
@@ -107,7 +120,7 @@ function ThreadCard({
             className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-state-hover hover:text-foreground disabled:opacity-70"
             onClick={onDetach}
           >
-            <Icon name="X" className="size-3.5" />
+            <HugeiconsIcon icon={Unlink01Icon} className="size-3.5" />
           </button>
         </div>
         <div className="flex min-w-0 items-center gap-3 text-xs">
