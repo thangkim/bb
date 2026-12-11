@@ -47,6 +47,7 @@ import {
   type DropPlacement,
   type ReorderItemProps,
 } from "./reorder.js";
+import { useTaskSort } from "./task-sort.js";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -516,6 +517,7 @@ export function TaskChecklist({
   className,
 }: TaskChecklistProps) {
   const tasks = useProjectTasks(projectId);
+  const [taskSort] = useTaskSort();
   const meta = useTaskListMeta(tasks.data);
   const edits = useListTaskEdits(tasks.data, onError);
   const showCompleted =
@@ -535,7 +537,10 @@ export function TaskChecklist({
   );
   const displayTasks = useMemo(() => {
     if (tasks.data === undefined) return undefined;
-    const edited = sortItems(editedTasks(tasks.data, edits.entries), "manual");
+    const edited = sortItems(
+      editedTasks(tasks.data, edits.entries),
+      taskSort,
+    );
     if (showCompleted) {
       return [
         ...edited.filter((task) => task.status !== "done"),
@@ -545,7 +550,7 @@ export function TaskChecklist({
     return edited.filter(
       (task) => task.status !== "done" || completedHere.has(task.id),
     );
-  }, [tasks.data, edits.entries, showCompleted, completedHere]);
+  }, [tasks.data, edits.entries, showCompleted, completedHere, taskSort]);
   const projectLabels = useMemo(
     () => (labels ?? []).filter((label) => label.projectId === projectId),
     [labels, projectId],
@@ -569,7 +574,9 @@ export function TaskChecklist({
     kind: "task",
     scopeId: projectId,
     items: displayTasks ?? [],
-    onReorder: (task, { before, after }) => reorder(task, before, after),
+    onReorder: (task, { before, after }) => {
+      if (taskSort === "manual") reorder(task, before, after);
+    },
   });
 
   if (displayTasks === undefined) {

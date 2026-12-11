@@ -29,6 +29,12 @@ export const SORT_LABELS: Record<TaskSort, string> = {
   due: "Due date",
 };
 
+export const TASK_SORT_LABELS: Record<TaskSort, string> = {
+  manual: "Manual",
+  priority: "Priority, then due date",
+  due: "Due date, then priority",
+};
+
 const LIST_STATUS_ORDER: readonly ProjectStatus[] = [
   "in_progress",
   "in_review",

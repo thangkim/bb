@@ -20,6 +20,7 @@ import { DelayedLoading } from "@/components/ui/delayed-loading";
 import { Icon } from "@/components/ui/icon";
 import { ActionTooltip } from "../tasks/thread-actions.js";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTaskSort } from "../tasks/task-sort.js";
 import { sortItems } from "../../shared/sort.js";
 import type { TaskSort } from "../../shared/pagination.js";
 import {
@@ -98,6 +99,7 @@ export function ListView({ activeOnly = false }: ListViewProps) {
   };
   const setFilters = (next: ListFilterState) =>
     updatePreference({ filters: next, sort });
+  const [taskSort, setTaskSort] = useTaskSort();
   const setSort = (next: TaskSort) => updatePreference({ filters, sort: next });
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [collapsedStatuses, toggleStatusCollapsed] = usePersistedToggleSet(
@@ -316,6 +318,8 @@ export function ListView({ activeOnly = false }: ListViewProps) {
           onChange={setFilters}
           sort={sort}
           onSortChange={setSort}
+          taskSort={taskSort}
+          onTaskSortChange={setTaskSort}
         />
       </InTopbar>
       <div

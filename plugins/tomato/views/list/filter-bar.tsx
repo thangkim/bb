@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useIsCompactViewport } from "@/components/ui/hooks/use-compact-viewport";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { DEFAULT_TASK_SORT } from "../tasks/task-sort.js";
 import { PriorityIcon, StatusIcon } from "./icons.js";
-import { PRIORITY_LABELS, SORT_LABELS, STATUS_LABELS } from "./lib.js";
+import { PRIORITY_LABELS, SORT_LABELS, STATUS_LABELS, TASK_SORT_LABELS } from "./lib.js";
 
 function toggled<T>(values: readonly T[], value: T, checked: boolean): T[] {
   if (checked) return values.includes(value) ? [...values] : [...values, value];
@@ -90,14 +91,19 @@ export function ListFilterMenu({
   onChange,
   sort,
   onSortChange,
+  taskSort,
+  onTaskSortChange,
 }: {
   filters: ListFilterState;
   onChange: (filters: ListFilterState) => void;
   sort: TaskSort;
   onSortChange: (sort: TaskSort) => void;
+  taskSort: TaskSort;
+  onTaskSortChange: (sort: TaskSort) => void;
 }) {
   const filtering = hasActiveFilters(filters);
-  const active = filtering || sort !== "manual";
+  const active =
+    filtering || sort !== "manual" || taskSort !== DEFAULT_TASK_SORT;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -176,7 +182,7 @@ export function ListFilterMenu({
         </FilterSubmenu>
         <FilterSubmenu
           icon="Sort"
-          label="Sort"
+          label="Sort projects"
           count={sort !== "manual" ? 1 : 0}
         >
           {TASK_SORTS.map((option) => (
@@ -188,6 +194,23 @@ export function ListFilterMenu({
               }}
             >
               {SORT_LABELS[option]}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </FilterSubmenu>
+        <FilterSubmenu
+          icon="Sort"
+          label="Sort tasks"
+          count={taskSort !== DEFAULT_TASK_SORT ? 1 : 0}
+        >
+          {TASK_SORTS.map((option) => (
+            <DropdownMenuCheckboxItem
+              key={option}
+              checked={taskSort === option}
+              onCheckedChange={(checked) => {
+                if (checked === true) onTaskSortChange(option);
+              }}
+            >
+              {TASK_SORT_LABELS[option]}
             </DropdownMenuCheckboxItem>
           ))}
         </FilterSubmenu>

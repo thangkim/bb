@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   createEvent,
   fireEvent,
@@ -23,6 +24,7 @@ import {
   makeTask,
   rpcInput,
 } from "../../test-fixtures.js";
+import { storeTaskSort } from "../tasks/task-sort.js";
 import { beginPointerThreadDrag } from "../tasks/move-thread.js";
 import { positionBetween } from "../tasks/reorder.js";
 
@@ -1390,6 +1392,7 @@ describe("projects list", () => {
   });
 
   it("reorders tasks within a project by dragging", async () => {
+    window.localStorage.setItem("bb-tomato:task-sort", "manual");
     const slot = renderList({ tasks: [task(1), task(3), task(4)] });
     const source = await projectRow(slot, LAUNCH.id);
     fireEvent.click(within(source).getByRole("button", { name: "Show tasks" }));
@@ -1425,6 +1428,25 @@ describe("projects list", () => {
     expect(
       slot.rpcCalls.some((call) => call.method === "moveTaskToProject"),
     ).toBe(false);
+  });
+
+  it("sorts tasks by priority then due date by default and follows the task sort setting", async () => {
+    const urgent = { ...task(4), priority: "urgent" as const };
+    const dueSoon = { ...task(3), dueDate: "2026-01-01" };
+    const slot = renderList({ tasks: [task(1), dueSoon, urgent] });
+    const source = await projectRow(slot, LAUNCH.id);
+    fireEvent.click(within(source).getByRole("button", { name: "Show tasks" }));
+    await within(source).findByText("Task 4");
+    const taskOrder = () =>
+      Array.from(source.querySelectorAll("[data-task-key]")).map((row) =>
+        row.getAttribute("data-task-key"),
+      );
+    expect(taskOrder()).toEqual(["LCH-4", "LCH-3", "LCH-1"]);
+
+    act(() => storeTaskSort("manual"));
+    await waitFor(() =>
+      expect(taskOrder()).toEqual(["LCH-1", "LCH-3", "LCH-4"]),
+    );
   });
 
   it("lists a project's threads by most recent activity first", async () => {
