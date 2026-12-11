@@ -207,6 +207,33 @@ export function taskEditCommands({ bb, store, domain }: CliEnv) {
       },
     }),
 
+    "to-project": cliCommand({
+      summary: "Convert a task into a tracker project",
+      description:
+        "Creates a project with the task's title, description, priority, and due date. It uses the old project's status, color, folder, and linked bb project. The task's attached threads and attachments move to the new project, then the task is deleted. Comments are appended to the project description. Labels are not carried over.",
+      positionals: [KEY_POSITIONAL],
+      options: { json: JSON_OPTION },
+      run(input) {
+        return guard(async () => {
+          const task = await resolveTask(
+            domain,
+            input.positionals["key-or-id"],
+          );
+          const result = tasksRpcContract.convertTaskToProject.output.parse(
+            await domain.convertTaskToProject(
+              tasksRpcContract.convertTaskToProject.input.parse({
+                taskId: task.id,
+              }),
+            ),
+          );
+          if (!result.ok) throw new CliError(result.error.message);
+          return input.options.json
+            ? JSON.stringify({ project: result.project, previousKey: task.key })
+            : `Converted ${task.key} to project ${result.project.prefix}  ${result.project.name}`;
+        });
+      },
+    }),
+
     reorder: cliCommand({
       summary: "Change a task's place in its project's task list",
       description:

@@ -13,6 +13,7 @@ import {
 } from "../attachments";
 import { deliverCommentToLatestAgent } from "../steer";
 import { displayName } from "../shared/display-name";
+import { allocatePrefix, derivePrefix } from "../shared/prefix";
 import { isSideChatShapedThread, isUsedSideChat } from "../shared/side-chat";
 import {
   tasksRpcContract,
@@ -164,6 +165,25 @@ class TasksDomainFailure extends Error {
 
 function fail(code: TasksDomainError["code"], message: string): never {
   throw new TasksDomainFailure({ code, message });
+}
+
+function descriptionWithComments(
+  description: string,
+  taskKey: string,
+  comments: readonly StoredComment[],
+): string {
+  if (comments.length === 0) return description;
+  const entries = comments.map(
+    (comment) =>
+      `**${comment.authorName}** · ${comment.createdAt}\n\n${comment.body}`,
+  );
+  return [
+    description,
+    `## Comments from ${taskKey}`,
+    entries.join("\n\n---\n\n"),
+  ]
+    .filter((part) => part !== "")
+    .join("\n\n");
 }
 
 function taskFailure(error: TasksDomainFailure) {
@@ -786,6 +806,54 @@ export function registerHandlers(
       publishProjectsChanged(bb, task.projectId);
       publishCommentsChanged(bb, task.id);
       return { ok: true, task };
+    },
+    async convertTaskToProject(input) {
+      try {
+        const task = store.tasks.getTask(input.taskId);
+        if (!task) throw new Error(`Task not found: ${input.taskId}`);
+        const source = store.tasks.getProject(task.projectId);
+        if (!source) throw new Error(`Project not found: ${task.projectId}`);
+        const prefix = allocatePrefix(
+          derivePrefix(task.title) || "P",
+          new Set(store.tasks.listProjects().map((project) => project.prefix)),
+        );
+        if (prefix === null) {
+          fail("project_prefix_conflict", "No free project prefix is left");
+        }
+        const project = store.transaction(() => {
+          const created = store.tasks.createProject({
+            name: task.title,
+            prefix,
+            color: source.color,
+            folderId: source.folderId,
+            linkedBbProjectId: source.linkedBbProjectId,
+            status: source.status,
+            priority: task.priority,
+            dueDate: task.dueDate,
+            description: descriptionWithComments(
+              task.description,
+              task.key,
+              store.tasks.listComments(task.id),
+            ),
+          });
+          for (const thread of store.tasks.listTaskThreads(task.id)) {
+            store.tasks.upsertProjectThread({
+              projectId: created.id,
+              threadId: thread.threadId,
+              title: thread.title,
+            });
+          }
+          store.tasks.moveTaskAttachmentsToProject(task.id, created.id);
+          store.tasks.deleteTask(task.id);
+          return created;
+        });
+        publishProjectsChanged(bb, project.id);
+        publishTasksChanged(bb, task.id, task.projectId);
+        return { ok: true, project };
+      } catch (error) {
+        if (error instanceof TasksDomainFailure) return taskFailure(error);
+        throw error;
+      }
     },
     async deleteTask(input) {
       const task = store.tasks.getTask(input.taskId);

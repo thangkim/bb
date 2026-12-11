@@ -1,0 +1,48 @@
+{
+  "name": "bb-plugin-telegram-reply",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Get agent alerts in a private Telegram chat and reply from the lock screen",
+  "engines": {
+    "bb": ">=0.0",
+    "bbPluginSdk": ">=0.6.39"
+  },
+  "bb": {
+    "name": "Telegram reply",
+    "description": "Get agent alerts in a private Telegram chat and reply from the lock screen",
+    "branding": {
+      "icon": "Send"
+    },
+    "server": "./server.ts",
+    "skills": [
+      "skills"
+    ]
+  },
+  "files": [
+    "server.ts",
+    "skills"
+  ],
+  "keywords": [
+    "bb-plugin"
+  ],
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
+  },
+  "dependencies": {
+    "undici": "^7.28.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@bb/plugin-build": "workspace:*",
+    "@get-bb/plugin-sdk": "workspace:*",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.0.0",
+    "better-sqlite3": "12.10.0",
+    "hono": "4.11.9",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.1"
+  }
+}

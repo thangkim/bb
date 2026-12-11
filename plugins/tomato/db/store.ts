@@ -80,6 +80,8 @@ export function createTasksStore(db: PluginDatabase) {
     listAttachmentsForTask: attachmentStore.listAttachmentsForTask,
     listAttachmentsForComment: attachmentStore.listAttachmentsForComment,
     updateAttachment: attachmentStore.updateAttachment,
+    moveTaskAttachmentsToProject:
+      attachmentStore.moveTaskAttachmentsToProject,
     deleteAttachment: attachmentStore.deleteAttachment,
     upsertTaskThread: taskThreadStore.upsertTaskThread,
     getTaskThread: taskThreadStore.getTaskThread,

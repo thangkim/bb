@@ -57,3 +57,18 @@ export function useMoveTaskToProject(onError: (message: string) => void) {
     [rpc, onError],
   );
 }
+
+export function useConvertTaskToProject(onError: (message: string) => void) {
+  const rpc = useTasksRpc();
+  return useCallback(
+    (taskId: string) => {
+      void rpc.call("convertTaskToProject", { taskId }).then(
+        (result) => {
+          if (!result.ok) onError(result.error.message);
+        },
+        (error: unknown) => onError(errorMessage(error)),
+      );
+    },
+    [rpc, onError],
+  );
+}

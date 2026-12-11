@@ -149,8 +149,8 @@ export function TaskCheckbox({
         "size-3.5 shrink-0",
         done
           ? "text-success"
-          : PRIORITY_TAG_META[priority]?.textClassName ??
-              "text-subtle-foreground",
+          : (PRIORITY_TAG_META[priority]?.textClassName ??
+              "text-subtle-foreground"),
         className,
       )}
     >

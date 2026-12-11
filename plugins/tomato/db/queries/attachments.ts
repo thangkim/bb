@@ -148,6 +148,23 @@ export function createAttachmentStore(
     return requireAttachment(id);
   }
 
+  function moveTaskAttachmentsToProject(
+    taskId: string,
+    projectId: string,
+  ): number {
+    requireProject(projectId);
+    return db
+      .prepare<[string, string, string]>(
+        `
+        UPDATE attachments
+        SET project_id = ?, task_id = NULL, comment_id = NULL
+        WHERE task_id = ?
+          OR comment_id IN (SELECT id FROM comments WHERE task_id = ?)
+      `,
+      )
+      .run(projectId, taskId, taskId).changes;
+  }
+
   function deleteAttachment(id: string): boolean {
     return (
       db.prepare<[string]>("DELETE FROM attachments WHERE id = ?").run(id)
@@ -162,6 +179,7 @@ export function createAttachmentStore(
     listAttachmentsForTask,
     listAttachmentsForComment,
     updateAttachment,
+    moveTaskAttachmentsToProject,
     deleteAttachment,
   };
 }

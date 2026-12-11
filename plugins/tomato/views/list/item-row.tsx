@@ -56,7 +56,7 @@ export function ItemRowGrid({
       draggable={draggable}
       onDragStart={onDragStart}
       className={cn(
-        "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 hover:bg-state-hover",
+        "group/item relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 hover:bg-state-hover",
         className,
       )}
     >

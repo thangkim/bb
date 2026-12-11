@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import SmilePlusIcon from "@hugeicons/core-free-icons/SmilePlusIcon";
 import type { Task } from "../../shared/contract.js";
@@ -23,6 +23,7 @@ import {
   PropertiesRail,
   type TaskPropertyUpdate,
 } from "./rail.js";
+import { SectionJumpBar, sectionAnchorId } from "./section-jump.js";
 import { ThreadsSection } from "./threads.js";
 import {
   AttachThreadPicker,
@@ -204,6 +205,13 @@ function TaskDetail({ task }: { task: Task }) {
 
   const descriptionValue =
     draft && draft.taskId === task.id ? draft.markdown : task.description;
+  const scope = useId();
+  const anchors = {
+    description: sectionAnchorId(scope, "description"),
+    threads: sectionAnchorId(scope, "threads"),
+    activity: sectionAnchorId(scope, "activity"),
+  };
+  const threadCount = (threads.data ?? []).length;
 
   return (
     <DetailLayout
@@ -222,6 +230,18 @@ function TaskDetail({ task }: { task: Task }) {
         />
       }
     >
+      <SectionJumpBar
+        sections={[
+          { id: anchors.description, label: "Description" },
+          {
+            id: anchors.threads,
+            label: "Threads",
+            count: threadCount > 0 ? String(threadCount) : undefined,
+          },
+          { id: anchors.activity, label: "Activity" },
+        ]}
+      />
+
       <EditableTitle
         id={task.id}
         title={task.title}
@@ -236,18 +256,20 @@ function TaskDetail({ task }: { task: Task }) {
         className="mb-4 @[45rem]:hidden"
       />
 
-      <TasksEditor
-        value={descriptionValue}
-        onChange={onDescriptionChange}
-        variant="doc"
-        className="min-h-24"
-        placeholder="Add a description… rich text: headings, lists, code, checkboxes, @mentions"
-        {...descriptionFiles.editorProps}
-        mentionItems={mentionItems}
-        onOpenThread={(threadId) => navigate.toThread(threadId)}
-      />
+      <div id={anchors.description} className="scroll-mt-10">
+        <TasksEditor
+          value={descriptionValue}
+          onChange={onDescriptionChange}
+          variant="doc"
+          className="min-h-24"
+          placeholder="Add a description… rich text: headings, lists, code, checkboxes, @mentions"
+          {...descriptionFiles.editorProps}
+          mentionItems={mentionItems}
+          onOpenThread={(threadId) => navigate.toThread(threadId)}
+        />
 
-      {descriptionFiles.preview}
+        {descriptionFiles.preview}
+      </div>
 
       <DetailFileActions
         leading={
@@ -264,7 +286,7 @@ function TaskDetail({ task }: { task: Task }) {
         onPickFiles={descriptionFiles.pickFiles}
       />
 
-      <div className="mt-6">
+      <div id={anchors.threads} className="mt-6 scroll-mt-10">
         {(threads.data ?? []).length > 0 ? (
           <ThreadsSection
             threads={threads.data ?? []}
@@ -298,7 +320,7 @@ function TaskDetail({ task }: { task: Task }) {
         </div>
       </div>
 
-      <div className="mt-1">
+      <div id={anchors.activity} className="mt-1 scroll-mt-10">
         <TaskActivity taskId={task.id} />
       </div>
     </DetailLayout>

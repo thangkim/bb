@@ -170,6 +170,48 @@ describe("building mode page script", () => {
     }
   });
 
+  it("submits the editor on Cmd+Enter without letting the key reach the page", () => {
+    const messages: unknown[] = [];
+    const bridge: Bridge = { postMessage: (data) => messages.push(data) };
+    activate(bridge);
+    button.click();
+    const root = shadowRoot();
+    const input = requireElement(root.querySelector("textarea"));
+    const pageKeys: KeyboardEvent[] = [];
+    const onPageKey = (event: KeyboardEvent) => pageKeys.push(event);
+    window.addEventListener("keydown", onPageKey);
+    try {
+      const empty = new KeyboardEvent("keydown", {
+        key: "Enter",
+        metaKey: true,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(empty);
+      expect(empty.defaultPrevented).toBe(true);
+      expect(messages).toHaveLength(0);
+      input.value = "Make it bigger";
+      input.dispatchEvent(new Event("input"));
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          metaKey: true,
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      expect(pageKeys).toHaveLength(0);
+      const created = pageMessageSchema.parse(messages[0]);
+      expect(created.type).toBe("annotation");
+      expect(root.querySelector("textarea")).toBeNull();
+    } finally {
+      window.removeEventListener("keydown", onPageKey);
+      control("clear");
+    }
+  });
+
   it("edits an existing pin while inactive, preserves its identity, and cancels changes", () => {
     const messages: unknown[] = [];
     const bridge: Bridge = { postMessage: (data) => messages.push(data) };

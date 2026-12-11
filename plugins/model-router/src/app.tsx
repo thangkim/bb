@@ -18,6 +18,7 @@ import {
   type RouteResult,
   type SubmissionData,
 } from "./contract.js";
+import { shiftModel, type ShiftDirection } from "./model-shift.js";
 import { TIER_DESCRIPTIONS, TIERS, modelKey, type Tier } from "./tiers.js";
 
 type RouterRpc = PluginRpcClient<typeof modelRouterRpcContract>;
@@ -389,6 +390,33 @@ function ModelRouterSettings() {
   );
 }
 
+async function shiftComposerModel(
+  composer: PluginComposerApi,
+  direction: ShiftDirection,
+): Promise<void> {
+  const result = shiftModel(
+    composer.selection?.providerId,
+    composer.selection?.model,
+    direction,
+  );
+  if (result.kind === "unknown") {
+    toast.error("Current model is not in the Haiku, Sonnet, Opus, Fable list");
+    return;
+  }
+  if (result.kind === "edge") {
+    toast.info(
+      `Already on ${result.name}, the ${direction === "up" ? "highest" : "lowest"} model`,
+    );
+    return;
+  }
+  try {
+    await composer.setSelection({ model: result.model });
+    toast.success(`Model: ${result.name}`);
+  } catch (error) {
+    toast.error(errorMessage(error));
+  }
+}
+
 export default definePluginApp((app) => {
   app.composer.customize({
     id: "model-router",
@@ -401,6 +429,18 @@ export default definePluginApp((app) => {
     title: "Send routed",
     defaultShortcut: { key: "Enter", mod: true, alt: true },
     run: ({ composer }) => sendRouted(composer),
+  });
+  app.composer.experimental_registerCommand({
+    id: "model-up",
+    title: "Switch to a stronger model",
+    defaultShortcut: { key: "<", mod: true, shift: true },
+    run: ({ composer }) => shiftComposerModel(composer, "up"),
+  });
+  app.composer.experimental_registerCommand({
+    id: "model-down",
+    title: "Switch to a cheaper model",
+    defaultShortcut: { key: ">", mod: true, shift: true },
+    run: ({ composer }) => shiftComposerModel(composer, "down"),
   });
   app.slots.settingsSection({
     id: "models",

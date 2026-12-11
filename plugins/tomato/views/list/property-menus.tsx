@@ -47,6 +47,7 @@ import {
 } from "./lib.js";
 
 export interface ProjectEdit {
+  name?: string;
   status?: ProjectStatus;
   priority?: Priority;
   dueDate?: string | null;
@@ -320,6 +321,41 @@ function DueDateSubmenu({
   );
 }
 
+function PriorityChipRow({
+  priority,
+  onSelect,
+}: {
+  priority: Priority;
+  onSelect: (priority: Priority) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Priority"
+      className="flex items-center px-2 py-[0.3125rem] text-xs"
+    >
+      <span className="flex items-center gap-1">
+        {PRIORITY_MENU_ORDER.map((option) => (
+          <button
+            key={option}
+            type="button"
+            title={PRIORITY_LABELS[option]}
+            aria-label={PRIORITY_LABELS[option]}
+            aria-pressed={option === priority}
+            onClick={() => onSelect(option)}
+            className={cn(
+              "rounded-md hover:opacity-75 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              option === priority && "ring-1 ring-foreground/60",
+            )}
+          >
+            <PriorityTag priority={option} />
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 export function ProjectContextMenu({
   project,
   onEdit,
@@ -332,10 +368,19 @@ export function ProjectContextMenu({
   children: ReactNode;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <ContextMenu>
+    <ContextMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent className="min-w-44">
+        <PriorityChipRow
+          priority={project.priority}
+          onSelect={(priority) => {
+            setMenuOpen(false);
+            if (priority !== project.priority) onEdit(project, { priority });
+          }}
+        />
+        <ContextMenuSeparator />
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <StatusIcon status={project.status} />
@@ -356,37 +401,6 @@ export function ProjectContextMenu({
                   {STATUS_LABELS[status]}
                 </span>
                 {status === project.status ? (
-                  <Icon name="Check" aria-hidden className="size-3.5" />
-                ) : null}
-              </ContextMenuItem>
-            ))}
-          </ContextMenuSubContent>
-        </ContextMenuSub>
-
-        <ContextMenuSub>
-          <ContextMenuSubTrigger>
-            <PriorityIcon priority={project.priority} />
-            <span>Priority</span>
-            <ContextMenuShortcut>P</ContextMenuShortcut>
-          </ContextMenuSubTrigger>
-          <ContextMenuSubContent className="min-w-44">
-            {PRIORITY_MENU_ORDER.map((priority) => (
-              <ContextMenuItem
-                key={priority}
-                aria-current={
-                  priority === project.priority ? "true" : undefined
-                }
-                onSelect={() => {
-                  if (priority !== project.priority) {
-                    onEdit(project, { priority });
-                  }
-                }}
-              >
-                <span className="flex flex-1 items-center gap-2">
-                  <PriorityIcon priority={priority} />
-                  {PRIORITY_LABELS[priority]}
-                </span>
-                {priority === project.priority ? (
                   <Icon name="Check" aria-hidden className="size-3.5" />
                 ) : null}
               </ContextMenuItem>
@@ -507,6 +521,7 @@ export function TaskContextMenu({
   projectLabels,
   otherProjects,
   onMoveToProject,
+  onConvertToProject,
   onRename,
   children,
 }: {
@@ -517,12 +532,14 @@ export function TaskContextMenu({
   projectLabels: readonly Label[];
   otherProjects: readonly Project[];
   onMoveToProject: (projectId: string) => void;
+  onConvertToProject: () => void;
   onRename: () => void;
   children: ReactNode;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmConvert, setConfirmConvert] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const renameRequested = useRef(false);
-  const done = task.status === "done";
   const toggleLabel = (labelId: string) => {
     const labelIds = task.labelIds.includes(labelId)
       ? task.labelIds.filter((id) => id !== labelId)
@@ -530,7 +547,7 @@ export function TaskContextMenu({
     onEdit(task, { labelIds });
   };
   return (
-    <ContextMenu>
+    <ContextMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent
         className="min-w-44"
@@ -539,13 +556,15 @@ export function TaskContextMenu({
           const key = event.key.toLowerCase();
           const mod = event.metaKey || event.ctrlKey;
           const action =
-            key === "r" && !mod
-              ? "rename"
-              : key === "d"
-                ? mod
+            mod || event.shiftKey
+              ? null
+              : key === "r"
+                ? "rename"
+                : key === "d"
                   ? "duplicate"
-                  : "delete"
-                : null;
+                  : key === "x"
+                    ? "delete"
+                    : null;
           if (action === null) return;
           event.preventDefault();
           event.currentTarget
@@ -558,13 +577,14 @@ export function TaskContextMenu({
           event.preventDefault();
         }}
       >
-        <ContextMenuItem
-          onSelect={() => onEdit(task, { status: done ? "todo" : "done" })}
-        >
-          <TaskCheckbox done={!done} />
-          <span>{done ? "Mark as not done" : "Mark as done"}</span>
-        </ContextMenuItem>
-
+        <PriorityChipRow
+          priority={task.priority}
+          onSelect={(priority) => {
+            setMenuOpen(false);
+            if (priority !== task.priority) onEdit(task, { priority });
+          }}
+        />
+        <ContextMenuSeparator />
         <ContextMenuItem
           data-task-action="rename"
           onSelect={() => {
@@ -580,36 +600,8 @@ export function TaskContextMenu({
         <ContextMenuItem data-task-action="duplicate" onSelect={onDuplicate}>
           <Icon name="Copy" className="size-3.5" />
           <span>Duplicate task</span>
-          <ContextMenuShortcut>⌘D</ContextMenuShortcut>
+          <ContextMenuShortcut>D</ContextMenuShortcut>
         </ContextMenuItem>
-
-        <ContextMenuSub>
-          <ContextMenuSubTrigger>
-            <PriorityIcon priority={task.priority} />
-            <span>Priority</span>
-          </ContextMenuSubTrigger>
-          <ContextMenuSubContent className="min-w-44">
-            {PRIORITY_MENU_ORDER.map((priority) => (
-              <ContextMenuItem
-                key={priority}
-                aria-current={priority === task.priority ? "true" : undefined}
-                onSelect={() => {
-                  if (priority !== task.priority) {
-                    onEdit(task, { priority });
-                  }
-                }}
-              >
-                <span className="flex flex-1 items-center gap-2">
-                  <PriorityIcon priority={priority} />
-                  {PRIORITY_LABELS[priority]}
-                </span>
-                {priority === task.priority ? (
-                  <Icon name="Check" aria-hidden className="size-3.5" />
-                ) : null}
-              </ContextMenuItem>
-            ))}
-          </ContextMenuSubContent>
-        </ContextMenuSub>
 
         <DueDateSubmenu
           dueDate={task.dueDate}
@@ -649,6 +641,14 @@ export function TaskContextMenu({
           />
         ) : null}
 
+        <ContextMenuItem
+          data-task-action="convert-to-project"
+          onSelect={() => setConfirmConvert(true)}
+        >
+          <Icon name="FolderPlus" className="size-3.5" />
+          <span>Convert to project</span>
+        </ContextMenuItem>
+
         <ContextMenuSeparator />
         <ContextMenuItem
           data-task-action="delete"
@@ -657,7 +657,7 @@ export function TaskContextMenu({
         >
           <Icon name="Trash2" className="size-3.5" />
           <span>Delete task</span>
-          <ContextMenuShortcut>D</ContextMenuShortcut>
+          <ContextMenuShortcut>X</ContextMenuShortcut>
         </ContextMenuItem>
       </ContextMenuContent>
       <ConfirmDialog
@@ -667,6 +667,14 @@ export function TaskContextMenu({
         description={`"${task.title}" will be permanently deleted, including its attachments and comments. This can't be undone.`}
         confirmLabel="Delete"
         onConfirm={onDelete}
+      />
+      <ConfirmDialog
+        open={confirmConvert}
+        onOpenChange={setConfirmConvert}
+        title="Convert to project?"
+        description={`"${task.title}" becomes a new project with the same description, priority, due date, threads and attachments. It takes the status of the project the task was in. Comments are added to the project description. Labels are not carried over.`}
+        confirmLabel="Convert"
+        onConfirm={onConvertToProject}
       />
     </ContextMenu>
   );

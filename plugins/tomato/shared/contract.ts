@@ -560,6 +560,10 @@ export const tasksRpcContract = defineRpcContract({
       .strict(),
     output: z.object({ task: taskSchema }).strict(),
   },
+  convertTaskToProject: {
+    input: z.object({ taskId: idSchema }).strict(),
+    output: projectMutationResultSchema,
+  },
   deleteTask: {
     input: z.object({ taskId: idSchema }).strict(),
     output: z.object({ deleted: z.boolean() }).strict(),

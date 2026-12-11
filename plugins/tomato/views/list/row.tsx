@@ -14,6 +14,7 @@ import { ProgressBar } from "../../components/progress-bar.js";
 import { useActiveThread } from "../../components/active-thread.js";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import { InlineTitle } from "./inline-title.js";
 import { ItemRowCheckbox, ItemRowGrid } from "./item-row.js";
 import {
   COLLAPSED_PROJECT_THREADS_STORAGE_KEY,
@@ -79,6 +80,7 @@ export function ProjectRow({
   isLastInSection,
 }: ProjectRowProps) {
   const [taskDragOver, setTaskDragOver] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const threadDrop = useThreadDropTarget(
     { kind: "project", projectId: project.id },
     onError,
@@ -180,14 +182,15 @@ export function ProjectRow({
             />
           }
           title={
-            <button
-              type="button"
-              aria-label={`Open ${project.name} details`}
-              onClick={onOpen}
-              className="relative z-10 col-start-2 row-start-1 min-w-0 max-w-full cursor-pointer justify-self-start truncate rounded-sm p-0 pt-0.5 text-left text-sm hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              {project.name}
-            </button>
+            <InlineTitle
+              title={project.name}
+              openLabel={`Open ${project.name} details`}
+              inputLabel="Project name"
+              editing={renaming}
+              onEditingChange={setRenaming}
+              onOpen={onOpen}
+              onRename={(name) => onEdit(project, { name })}
+            />
           }
           trailing={
             <>

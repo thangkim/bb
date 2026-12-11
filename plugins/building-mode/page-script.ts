@@ -740,6 +740,17 @@ export function installBuildingMode(
       save.toggleAttribute("disabled", textarea.value.trim().length === 0);
     });
     textarea.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Enter" &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (textarea.value.trim().length > 0) submit();
+        return;
+      }
       if (!passesThrough(event)) event.stopPropagation();
       if (event.key === "Escape") {
         event.preventDefault();

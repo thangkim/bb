@@ -1,3 +1,4 @@
+import { InlineTitle } from "../list/inline-title.js";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSettings } from "@get-bb/plugin-sdk/app";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -34,7 +35,11 @@ import { useListTaskEdits } from "../list/use-task-edits.js";
 import { AttachThreadPicker, NewThreadButton } from "./thread-actions.js";
 import { SideChatLinks } from "./side-chats.js";
 import { ThreadLink } from "./thread-link.js";
-import { useMoveTaskToProject, writeDraggedTask } from "./move-task.js";
+import {
+  useConvertTaskToProject,
+  useMoveTaskToProject,
+  writeDraggedTask,
+} from "./move-task.js";
 import { threadDragProps, useThreadDropTarget } from "./move-thread.js";
 import { useThreadsByRecentActivity } from "./thread-order.js";
 import {
@@ -166,44 +171,8 @@ interface TaskChecklistRowProps {
   onDelete: () => void;
   onDuplicate: () => void;
   onMoveToProject: (projectId: string) => void;
+  onConvertToProject: () => void;
   onError: (message: string) => void;
-}
-
-function TaskTitleInput({
-  title,
-  onCommit,
-  onCancel,
-}: {
-  title: string;
-  onCommit: (title: string) => void;
-  onCancel: () => void;
-}) {
-  const [value, setValue] = useState(title);
-  const settled = useRef(false);
-  const commit = () => {
-    if (settled.current) return;
-    settled.current = true;
-    onCommit(value.trim());
-  };
-  return (
-    <input
-      autoFocus
-      value={value}
-      aria-label="Task title"
-      onFocus={(event) => event.currentTarget.select()}
-      onChange={(event) => setValue(event.target.value)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Enter") commit();
-        if (event.key === "Escape") {
-          settled.current = true;
-          onCancel();
-        }
-      }}
-      onBlur={commit}
-      className="h-5 min-w-0 flex-1 rounded-sm bg-transparent text-sm outline-none ring-1 ring-ring"
-    />
-  );
 }
 
 function TaskChecklistRow({
@@ -221,6 +190,7 @@ function TaskChecklistRow({
   onDelete,
   onDuplicate,
   onMoveToProject,
+  onConvertToProject,
   onError,
 }: TaskChecklistRowProps) {
   const navigation = useTasksNavigation();
@@ -250,6 +220,7 @@ function TaskChecklistRow({
       projectLabels={projectLabels}
       otherProjects={otherProjects}
       onMoveToProject={onMoveToProject}
+      onConvertToProject={onConvertToProject}
       onRename={() => setRenaming(true)}
     >
       <div
@@ -299,33 +270,18 @@ function TaskChecklistRow({
             />
           }
           title={
-            renaming ? (
-              <div className="relative z-10 col-start-2 row-start-1 min-w-0">
-                <TaskTitleInput
-                  title={task.title}
-                  onCommit={(title) => {
-                    setRenaming(false);
-                    if (title !== "" && title !== task.title)
-                      onEdit(task, { title });
-                  }}
-                  onCancel={() => setRenaming(false)}
-                />
-              </div>
-            ) : (
-              <button
-                type="button"
-                aria-label={`Open ${task.title} details`}
-                onClick={() =>
-                  navigation.go({ kind: "task", taskKey: task.key })
-                }
-                className={cn(
-                  "relative z-10 col-start-2 row-start-1 min-w-0 max-w-full cursor-pointer justify-self-start truncate rounded-sm p-0 pt-0.5 text-left text-sm hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                  done && "text-muted-foreground line-through",
-                )}
-              >
-                {task.title}
-              </button>
-            )
+            <InlineTitle
+              title={task.title}
+              openLabel={`Open ${task.title} details`}
+              inputLabel="Task title"
+              editing={renaming}
+              onEditingChange={setRenaming}
+              onOpen={() => navigation.go({ kind: "task", taskKey: task.key })}
+              onRename={(title) => onEdit(task, { title })}
+              titleClassName={
+                done ? "text-muted-foreground line-through" : undefined
+              }
+            />
           }
           trailing={
             <>
@@ -343,8 +299,8 @@ function TaskChecklistRow({
                   working ? "text-timeline-accent" : "text-subtle-foreground",
                 )}
               >
-                <Icon name="MessageSquare" className="size-3" />
                 {threads.length > 0 ? <span>{threads.length}</span> : null}
+                <Icon name="MessageSquare" className="size-3" />
                 <Icon
                   name={threadsOpen ? "ChevronUp" : "ChevronDown"}
                   className="size-3"
@@ -537,10 +493,7 @@ export function TaskChecklist({
   );
   const displayTasks = useMemo(() => {
     if (tasks.data === undefined) return undefined;
-    const edited = sortItems(
-      editedTasks(tasks.data, edits.entries),
-      taskSort,
-    );
+    const edited = sortItems(editedTasks(tasks.data, edits.entries), taskSort);
     if (showCompleted) {
       return [
         ...edited.filter((task) => task.status !== "done"),
@@ -569,6 +522,7 @@ export function TaskChecklist({
       ? projectId
       : null;
   const moveTask = useMoveTaskToProject(onError);
+  const convertTask = useConvertTaskToProject(onError);
   const unarchivedThreadIds = useUnarchivedThreadIds();
   const reorderList = useReorderList<Task>({
     kind: "task",
@@ -613,6 +567,7 @@ export function TaskChecklist({
           onDelete={() => edits.remove(task)}
           onDuplicate={() => edits.duplicate(task, displayTasks[index + 1])}
           onMoveToProject={(targetId) => moveTask(task.id, targetId)}
+          onConvertToProject={() => convertTask(task.id)}
           onError={onError}
         />
       ))}

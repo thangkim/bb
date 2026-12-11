@@ -11,6 +11,70 @@ import { tasksRpcContract } from "../shared/contract";
 import { createComment, createStore, registerTasksApi } from ".";
 
 describe("Tasks RPC domain API", () => {
+  it("converts a task into a project that keeps its settings, threads and attachments", async () => {
+    const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
+    const store = createStore(bb);
+    registerAttachments(bb, store.tasks);
+    registerTasksApi(bb, store);
+    const source = store.tasks.createProject({
+      name: "Source",
+      prefix: "SRC",
+      color: "blue",
+      status: "in_progress",
+    });
+    const task = store.tasks.createTask({
+      projectId: source.id,
+      title: "Semantic layer",
+      description: "Details",
+      priority: "high",
+      dueDate: "2026-12-31",
+    });
+    store.tasks.createComment({
+      taskId: task.id,
+      kind: "user",
+      authorName: "Ann",
+      body: "First note",
+    });
+    store.tasks.upsertTaskThread({
+      taskId: task.id,
+      threadId: "thr_one",
+      presetName: "default",
+      title: "Thread one",
+      liveStatus: "idle",
+    });
+    const uploaded = await harness.fetchHttp(
+      "POST",
+      `/attachments/upload?taskId=${task.id}&fileName=a.txt&mime=text%2Fplain`,
+      { body: "a", headers: { "content-type": "text/plain" } },
+    );
+    const { attachmentId } = (await uploaded.json()) as {
+      attachmentId: string;
+    };
+
+    const result = tasksRpcContract.convertTaskToProject.output.parse(
+      await harness.callRpc("convertTaskToProject", { taskId: task.id }),
+    );
+    if (!result.ok) throw new Error(result.error.message);
+
+    expect(result.project).toMatchObject({
+      name: "Semantic layer",
+      priority: "high",
+      dueDate: "2026-12-31",
+      color: "blue",
+      status: "in_progress",
+    });
+    expect(result.project.description).toContain("Details");
+    expect(result.project.description).toContain("**Ann**");
+    expect(result.project.description).toContain("First note");
+    expect(store.tasks.getTask(task.id)).toBeUndefined();
+    expect(
+      store.tasks.listProjectThreads(result.project.id).map((t) => t.threadId),
+    ).toEqual(["thr_one"]);
+    expect(
+      store.tasks.listAttachmentsForProject(result.project.id).map((a) => a.id),
+    ).toEqual([attachmentId]);
+  });
+
   it("deletes through the typed RPC policy and rejects saved-description references", async () => {
     const { bb, harness } = createFakePluginHost({ pluginId: "tasks" });
     const store = createStore(bb);
