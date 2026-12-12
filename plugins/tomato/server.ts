@@ -6,6 +6,7 @@ import { createStore, registerTasksApi } from "./api";
 import { registerAttachments } from "./attachments";
 import { registerAutoTrack } from "./auto-track";
 import { registerPropose } from "./propose";
+import { registerSlackImport } from "./slack-import";
 import { registerProjectBrief } from "./brief";
 import { registerTasksCli } from "./cli";
 import { registerDelegation } from "./delegate";
@@ -75,6 +76,7 @@ export default async function plugin(bb: BbPluginApi) {
   registerProjectBrief(bb, store);
   registerAutoTrack(bb, store, () => autoTrackEnabled);
   registerPropose(bb, store);
+  registerSlackImport(bb, store);
   registerAgentConfiguration(bb, store, () => autoTrackEnabled);
   await registerLifecycle(bb, store);
 

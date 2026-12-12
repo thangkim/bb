@@ -1,0 +1,45 @@
+{
+  "name": "bb-plugin-work-calendar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn a day of thread activity into prioritized, color-coded calendar blocks",
+  "engines": {
+    "bb": ">=0.0",
+    "bbPluginSdk": ">=0.6.39"
+  },
+  "bb": {
+    "name": "Work calendar",
+    "description": "Turn a day of thread activity into prioritized, color-coded calendar blocks",
+    "branding": {
+      "icon": "Calendar"
+    },
+    "server": "./server.ts",
+    "skills": [
+      "skills"
+    ]
+  },
+  "files": [
+    "server.ts",
+    "blocks.ts",
+    "skills"
+  ],
+  "keywords": [
+    "bb-plugin"
+  ],
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
+  },
+  "dependencies": {
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@bb/plugin-build": "workspace:*",
+    "@get-bb/plugin-sdk": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.1"
+  }
+}

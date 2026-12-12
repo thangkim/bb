@@ -7,13 +7,24 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import type { Priority, Project } from "../shared/contract.js";
 import { errorMessage } from "../shared/errors.js";
+import { useRpc } from "@get-bb/plugin-sdk/app";
 import { useProjects, useTasksQuery, useTasksRpc } from "../shell/data.js";
+import {
+  SLACK_LINK,
+  type SlackImportRpcContract,
+} from "../slack-import/contract.js";
 import { TasksRefreshProvider } from "../shell/refresh.js";
 import { Icon } from "@/components/ui/icon";
 import { parseQuickTask } from "./parse.js";
 import { ConfirmDialog } from "../components/confirm-dialog.js";
+import {
+  matchProjects,
+  ProjectDot,
+  ProjectSearchInput,
+} from "../components/project-search.js";
 import { DueDateChip, PriorityEditor } from "../views/list/property-menus.js";
 import {
   priorityTagLabel,
@@ -98,6 +109,23 @@ export function pickDefaultProject(
   );
 }
 
+function startSlackImport(
+  rpc: ReturnType<typeof useRpc<SlackImportRpcContract>>,
+  projectId: string,
+  url: string,
+): void {
+  const id = toast.loading("Reading Slack message…");
+  rpc
+    .call("importSlackTask", { projectId, url })
+    .then((result) => {
+      if (result.ok) toast.success(`Created ${result.taskKey}`, { id });
+      else toast.error(result.message, { id });
+    })
+    .catch((caught: unknown) => {
+      toast.error(errorMessage(caught), { id });
+    });
+}
+
 interface QuickAddPicks {
   projectId?: string;
   priority?: Priority;
@@ -105,11 +133,15 @@ interface QuickAddPicks {
   labelIds?: string[];
 }
 
+const PROJECT_TRIGGER = /(?:^|\s)#([^\s#]*)$/;
+const MAX_SUGGESTIONS = 8;
+
 const PROPERTY_BUTTON =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-state-hover data-[state=open]:text-foreground";
 
 function QuickAddBar({ state: current }: { state: QuickAddState }) {
   const rpc = useTasksRpc();
+  const slackRpc = useRpc<SlackImportRpcContract>();
   const projects = useProjects();
   const inputRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState("");
@@ -118,10 +150,24 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [suggestIndex, setSuggestIndex] = useState(0);
+  const [suggestDismissed, setSuggestDismissed] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [projectQuery, setProjectQuery] = useState("");
+  const projectSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, [current.request]);
+
+  useEffect(() => {
+    if (!projectMenuOpen) return;
+    const frame = requestAnimationFrame(() =>
+      projectSearchRef.current?.focus(),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [projectMenuOpen]);
 
   const projectList = useMemo(() => projects.data ?? [], [projects.data]);
   const defaultProject = pickDefaultProject(projectList, current.bbProjectId);
@@ -161,6 +207,36 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
     labelIds.includes(label.id),
   );
 
+  const triggerMatch = PROJECT_TRIGGER.exec(input.slice(0, caret));
+  const trigger =
+    triggerMatch === null
+      ? null
+      : {
+          start: caret - triggerMatch[1]!.length - 1,
+          query: triggerMatch[1]!,
+        };
+  const suggestions =
+    trigger === null || suggestDismissed
+      ? []
+      : matchProjects(projectList, trigger.query).slice(0, MAX_SUGGESTIONS);
+  const activeSuggestion = Math.min(suggestIndex, suggestions.length - 1);
+
+  const applySuggestion = (entry: Project) => {
+    if (trigger === null) return;
+    const before = input.slice(0, trigger.start);
+    const after = input.slice(caret);
+    const inserted = `#${entry.name} `;
+    const next = `${before}${inserted}${after.replace(/^\s+/, "")}`;
+    const nextCaret = before.length + inserted.length;
+    setInput(next);
+    setCaret(nextCaret);
+    setSuggestIndex(0);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(nextCaret, nextCaret);
+    });
+  };
+
   const typed = input.trim().length > 0;
   const dirty = typed || Object.keys(picks).length > 0;
   const noProjects = projects.data !== undefined && projectList.length === 0;
@@ -173,8 +249,21 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
     else closeQuickAdd();
   };
 
+  const slackUrl = SLACK_LINK.test(input.trim()) ? input.trim() : null;
+
   const submit = async (keepOpen: boolean) => {
     if (!canSubmit || projectId === null) return;
+    if (slackUrl !== null) {
+      startSlackImport(slackRpc, projectId, slackUrl);
+      if (keepOpen) {
+        setInput("");
+        setPicks({});
+        requestAnimationFrame(() => inputRef.current?.focus());
+      } else {
+        closeQuickAdd();
+      }
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -205,8 +294,35 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
     }
   };
 
+  const pickProject = (entry: Project) =>
+    setPicks((value) => ({
+      ...value,
+      projectId: entry.id,
+      labelIds: [],
+    }));
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
+    if (suggestions.length > 0) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        setSuggestIndex(
+          (activeSuggestion + step + suggestions.length) % suggestions.length,
+        );
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        applySuggestion(suggestions[activeSuggestion]!);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSuggestDismissed(true);
+        return;
+      }
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       requestClose();
@@ -262,14 +378,57 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
             placeholder="Task name"
             aria-label="Task name"
             className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground disabled:opacity-60"
+            role="combobox"
+            aria-expanded={suggestions.length > 0}
+            aria-controls="tomato-quick-add-projects"
+            aria-autocomplete="list"
             onChange={(event) => {
               setInput(event.target.value);
+              setCaret(
+                event.target.selectionStart ?? event.target.value.length,
+              );
+              setSuggestIndex(0);
+              setSuggestDismissed(false);
               setError(null);
             }}
+            onSelect={(event) =>
+              setCaret(event.currentTarget.selectionStart ?? 0)
+            }
             onKeyDown={onKeyDown}
           />
           {typed ? null : actions}
         </div>
+        {suggestions.length > 0 ? (
+          <div
+            id="tomato-quick-add-projects"
+            role="listbox"
+            aria-label="Projects"
+            className="mx-2 mb-2 max-h-64 overflow-y-auto rounded-md border border-border p-1"
+          >
+            {suggestions.map((entry, index) => (
+              <div
+                key={entry.id}
+                role="option"
+                aria-selected={index === activeSuggestion}
+                className={cn(
+                  "flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm",
+                  index === activeSuggestion && "bg-state-hover",
+                )}
+                onMouseEnter={() => setSuggestIndex(index)}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  applySuggestion(entry);
+                }}
+              >
+                <ProjectDot project={entry} />
+                <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {entry.prefix}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {typed ? (
           <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
             <DueDateChip
@@ -327,7 +486,13 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
                 </button>
               </LabelsMenu>
             )}
-            <DropdownMenu>
+            <DropdownMenu
+              open={projectMenuOpen}
+              onOpenChange={(open) => {
+                setProjectMenuOpen(open);
+                if (open) setProjectQuery("");
+              }}
+            >
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
@@ -335,11 +500,7 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
                   className={cn(PROPERTY_BUTTON, "max-w-48 text-foreground")}
                 >
                   {project ? (
-                    <span
-                      aria-hidden
-                      className="size-2.5 shrink-0 rounded-sm"
-                      style={{ backgroundColor: project.color }}
-                    />
+                    <ProjectDot project={project} />
                   ) : (
                     <Icon name="Folder" className="size-3.5 shrink-0" />
                   )}
@@ -349,32 +510,45 @@ function QuickAddBar({ state: current }: { state: QuickAddState }) {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="min-w-48">
-                {projectList.map((entry) => (
-                  <DropdownMenuItem
-                    key={entry.id}
-                    onSelect={() =>
-                      setPicks((value) => ({
-                        ...value,
-                        projectId: entry.id,
-                        labelIds: [],
-                      }))
-                    }
-                  >
-                    <span
-                      aria-hidden
-                      className="size-2.5 shrink-0 rounded-sm"
-                      style={{ backgroundColor: entry.color }}
-                    />
-                    <span className="truncate">{entry.name}</span>
-                    {entry.id === projectId ? (
-                      <Icon name="Check" className="ml-auto size-3.5" />
-                    ) : null}
-                  </DropdownMenuItem>
-                ))}
+                <ProjectSearchInput
+                  inputRef={projectSearchRef}
+                  value={projectQuery}
+                  onChange={setProjectQuery}
+                  onPickFirst={() => {
+                    const first = matchProjects(projectList, projectQuery)[0];
+                    if (first === undefined) return;
+                    pickProject(first);
+                    setProjectMenuOpen(false);
+                  }}
+                />
+                <div className="max-h-64 overflow-y-auto">
+                  {matchProjects(projectList, projectQuery).map((entry) => (
+                    <DropdownMenuItem
+                      key={entry.id}
+                      onSelect={() => pickProject(entry)}
+                    >
+                      <ProjectDot project={entry} />
+                      <span className="truncate">{entry.name}</span>
+                      {entry.id === projectId ? (
+                        <Icon name="Check" className="ml-auto size-3.5" />
+                      ) : null}
+                    </DropdownMenuItem>
+                  ))}
+                  {matchProjects(projectList, projectQuery).length === 0 ? (
+                    <div className="px-2 py-1.5 text-xs text-subtle-foreground">
+                      No projects found
+                    </div>
+                  ) : null}
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
             {actions}
           </div>
+        ) : null}
+        {slackUrl !== null ? (
+          <p className="px-4 pb-3 text-xs text-muted-foreground">
+            Slack link found. Press Enter to make a task from it.
+          </p>
         ) : null}
         {noProjects ? (
           <p className="px-4 pb-3 text-xs text-muted-foreground">

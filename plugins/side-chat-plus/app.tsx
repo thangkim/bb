@@ -219,7 +219,6 @@ function ReplyingTo({ anchorText }: { anchorText: string }) {
   );
 }
 
-
 function titleEventFor(payload: unknown, threadId: string): string | null {
   if (typeof payload !== "object" || payload === null) return null;
   const record = payload as Record<string, unknown>;
@@ -239,11 +238,11 @@ function useSideChatTitle(threadId: string | null) {
     Promise.resolve()
       .then(() => sdk.threads.get({ threadId }))
       .then(
-      (thread) => {
-        if (!cancelled) setTitle(thread.title?.trim() || null);
-      },
-      () => {},
-    );
+        (thread) => {
+          if (!cancelled) setTitle(thread.title?.trim() || null);
+        },
+        () => {},
+      );
     return () => {
       cancelled = true;
     };
@@ -295,9 +294,11 @@ function useTabLabel(
 function SideChatTitle({
   title,
   onRename,
+  onPromote,
 }: {
   title: string | null;
   onRename: (title: string) => void;
+  onPromote: () => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
@@ -335,7 +336,7 @@ function SideChatTitle({
   }
 
   return (
-    <div className="flex h-8 shrink-0 items-center px-2">
+    <div className="flex h-8 shrink-0 items-center gap-1 px-2">
       <button
         type="button"
         aria-label="Rename side chat"
@@ -353,6 +354,16 @@ function SideChatTitle({
           className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
         />
       </button>
+      <button
+        type="button"
+        aria-label="Make main thread"
+        title="Make main thread"
+        onClick={onPromote}
+        className="ml-auto flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        <Icon name="ArrowUpRight" className="size-3.5" />
+        Make main thread
+      </button>
     </div>
   );
 }
@@ -364,6 +375,26 @@ function SideChatPanel({ params }: PluginThreadPanelProps) {
   const sourceThreadId = parsed?.sourceThreadId ?? null;
   const { title, rename } = useSideChatTitle(sideChatThreadId);
   useTabLabel(parsed === null ? null : title, params);
+
+  const navigate = useBbNavigate();
+  const promote = useCallback(async () => {
+    if (sideChatThreadId === null) return;
+    try {
+      await sdk.threads.update({
+        threadId: sideChatThreadId,
+        parentThreadId: null,
+        visibility: "visible",
+      });
+      navigate.toThread(sideChatThreadId);
+      toast.success("Side chat is now a main thread");
+    } catch (error) {
+      toast.error(
+        `Failed to make main thread: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }, [navigate, sdk, sideChatThreadId]);
 
   const sendToMain = useCallback(
     async (message: { text: string; threadId: string }) => {
@@ -408,7 +439,11 @@ function SideChatPanel({ params }: PluginThreadPanelProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <SideChatTitle title={title} onRename={(next) => void rename(next)} />
+      <SideChatTitle
+        title={title}
+        onRename={(next) => void rename(next)}
+        onPromote={() => void promote()}
+      />
       <ThreadChat
         threadId={parsed.threadId}
         variant="compact"

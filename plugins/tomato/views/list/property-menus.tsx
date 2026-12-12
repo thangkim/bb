@@ -9,6 +9,11 @@ import {
 } from "../../shared/contract.js";
 import { ConfirmDialog } from "../../components/confirm-dialog.js";
 import {
+  matchProjects,
+  ProjectDot,
+  ProjectSearchInput,
+} from "../../components/project-search.js";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -443,10 +448,7 @@ function MoveToProjectSubmenu({
 }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const needle = query.trim().toLowerCase();
-  const visible = projects.filter((project) =>
-    project.name.toLowerCase().includes(needle),
-  );
+  const visible = matchProjects(projects, query);
   return (
     <ContextMenuSub onOpenChange={(open) => open && setQuery("")}>
       <ContextMenuSubTrigger>
@@ -460,33 +462,13 @@ function MoveToProjectSubmenu({
           inputRef.current?.focus();
         }}
       >
-        <input
-          ref={inputRef}
+        <ProjectSearchInput
+          inputRef={inputRef}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              event.stopPropagation();
-              event.currentTarget
-                .closest<HTMLElement>('[role="menu"]')
-                ?.querySelector<HTMLElement>('[role="menuitem"]')
-                ?.focus();
-              return;
-            }
-            if (event.key === "Enter" && visible.length > 0) {
-              event.preventDefault();
-              event.stopPropagation();
-              onMove(visible[0]!.id);
-              return;
-            }
-            if (event.key !== "Escape" && event.key !== "ArrowLeft") {
-              event.stopPropagation();
-            }
+          onChange={setQuery}
+          onPickFirst={() => {
+            if (visible.length > 0) onMove(visible[0]!.id);
           }}
-          placeholder="Search projects…"
-          aria-label="Search projects"
-          className="mb-1 w-full rounded-sm border border-input bg-transparent px-2 py-1 text-xs outline-none placeholder:text-subtle-foreground focus:border-ring"
         />
         <div className="max-h-64 overflow-y-auto">
           {visible.map((project) => (
@@ -494,11 +476,7 @@ function MoveToProjectSubmenu({
               key={project.id}
               onSelect={() => onMove(project.id)}
             >
-              <span
-                aria-hidden
-                className="size-2.5 shrink-0 rounded-sm"
-                style={{ backgroundColor: project.color }}
-              />
+              <ProjectDot project={project} />
               <span className="truncate">{project.name}</span>
             </ContextMenuItem>
           ))}
