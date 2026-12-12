@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SLACK_LINK } from "./contract";
+import { parseSlackLink, readScript } from "./browseros";
 import { parseSlackFailure, parseSlackTask, slackTaskPrompt } from "./index";
 
 describe("SLACK_LINK", () => {
@@ -30,9 +31,9 @@ describe("parseSlackTask", () => {
 });
 
 describe("slackTaskPrompt", () => {
-  it("includes the link twice, for reading and the source line", () => {
+  it("includes the link in the source line and wraps the thread", () => {
     const url = "https://acme.slack.com/archives/C1/p1";
-    expect(slackTaskPrompt(url).split(url)).toHaveLength(3);
+    expect(slackTaskPrompt(url, "thread").split(url)).toHaveLength(2);
   });
 });
 
@@ -45,9 +46,43 @@ describe("parseSlackFailure", () => {
 
 describe("slackTaskPrompt style", () => {
   it("asks for English and passes title examples", () => {
-    const prompt = slackTaskPrompt("https://acme.slack.com/archives/C1/p1", ["Fix empty space"]);
+    const prompt = slackTaskPrompt("https://acme.slack.com/archives/C1/p1", "thread", ["Fix empty space"]);
     expect(prompt).toContain("in English");
     expect(prompt).toContain('"Fix empty space"');
     expect(prompt).toContain("2-5 words");
+  });
+});
+
+describe("parseSlackLink", () => {
+  it("splits the timestamp and keeps the host", () => {
+    expect(
+      parseSlackLink("https://acme.slack.com/archives/C0C8LR1T24V/p1796198354271339"),
+    ).toEqual({
+      host: "acme.slack.com",
+      channel: "C0C8LR1T24V",
+      messageTs: "1796198354.271339",
+      threadTs: "1796198354.271339",
+    });
+  });
+
+  it("uses thread_ts for a reply link", () => {
+    const ref = parseSlackLink(
+      "https://acme.slack.com/archives/C1/p1796198373180349?thread_ts=1796198354.271339&cid=C1",
+    );
+    expect(ref?.threadTs).toBe("1796198354.271339");
+    expect(ref?.messageTs).toBe("1796198373.180349");
+  });
+
+  it("rejects other links", () => {
+    expect(parseSlackLink("https://example.com/archives/C1/p1796198373180349")).toBeNull();
+  });
+});
+
+describe("readScript", () => {
+  it("embeds the inputs as JSON and opens the messages entry URL", () => {
+    const ref = parseSlackLink("https://acme.slack.com/archives/C1/p1796198354271339")!;
+    const script = readScript(ref);
+    expect(script).toContain("https://acme.slack.com/messages/C1/p1796198354271339");
+    expect(script).toContain('"threadTs":"1796198354.271339"');
   });
 });

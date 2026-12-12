@@ -32,11 +32,17 @@ import {
   type OAuthClient,
 } from "./google.js";
 import { createLedger } from "./ledger.js";
-import { loadThreadPriorities } from "./tomato.js";
+import {
+  loadProjectIndex,
+  resolveThreadLink,
+  type TomatoLink,
+  type TomatoProject,
+} from "./tomato.js";
 import {
   askHaiku,
   fallbackTitle,
   titleForBlock,
+  tomatoTitle,
   type TitleCache,
 } from "./titles.js";
 
@@ -163,7 +169,7 @@ export default async function logToCalendarPlugin(
   async function collectThreadPoints(
     day: { start: number; end: number },
     rules: readonly PriorityRule[],
-    tomato: ReadonlyMap<string, Priority>,
+    tomato: ReadonlyMap<string, TomatoProject>,
     signal: AbortSignal | undefined,
   ): Promise<ActivityPoint[]> {
     const points: ActivityPoint[] = [];
@@ -179,7 +185,18 @@ export default async function logToCalendarPlugin(
         if (thread.createdAt >= day.end || thread.updatedAt < day.start) {
           continue;
         }
-        const topic = thread.title ?? thread.titleFallback ?? thread.id;
+        const threadTitle = thread.title ?? thread.titleFallback ?? thread.id;
+        let link: TomatoLink | null = null;
+        if (tomato.size > 0) {
+          try {
+            link = await resolveThreadLink(thread.id, tomato);
+          } catch (error) {
+            bb.log.warn(
+              `Tomato link for ${thread.id} is unreadable (${error instanceof Error ? error.message : String(error)}).`,
+            );
+          }
+        }
+        const topic = link?.task ?? threadTitle;
         let beforeSeq: string | undefined;
         for (;;) {
           const events = await bb.sdk.threads.events.list({
@@ -199,10 +216,11 @@ export default async function logToCalendarPlugin(
             if (event.createdAt < day.end) {
               points.push({
                 at: event.createdAt,
-                lane: tomato.get(thread.id) ?? priorityFor(topic, rules),
+                lane: link?.priority ?? priorityFor(topic, rules),
                 label: topic,
                 fixed: false,
                 threadId: thread.id,
+                ...(link === null ? {} : { tomatoProject: link.project }),
               });
             }
           }
@@ -236,9 +254,9 @@ export default async function logToCalendarPlugin(
       typeof gapMinutes === "number" && gapMinutes > 0
         ? gapMinutes * 60_000
         : DEFAULT_GAP_MS;
-    let tomato = new Map<string, Priority>();
+    let tomato = new Map<string, TomatoProject>();
     try {
-      tomato = await loadThreadPriorities();
+      tomato = await loadProjectIndex();
     } catch (error) {
       bb.log.warn(
         `Tomato priorities are unreadable (${error instanceof Error ? error.message : String(error)}). Using the extra rules only.`,
@@ -259,9 +277,14 @@ export default async function logToCalendarPlugin(
     const titled: TitledBlock[] = [];
     for (const block of buildBlocks(points, gapMs)) {
       const title = noAi
-        ? [fallbackTitle(block.topics), ...block.labels]
+        ? [
+            ...tomatoTitle(block.tomatoTopics),
+            [fallbackTitle(block.topics), ...block.labels]
+              .filter((part) => part !== "")
+              .join(", "),
+          ]
             .filter((part) => part !== "")
-            .join(", ")
+            .join("; ")
         : await titleForBlock(block, askHaiku, cache, signal);
       titled.push({
         start: block.start,

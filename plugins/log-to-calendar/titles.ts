@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
-import type { CalendarBlock } from "./blocks.js";
+import type { CalendarBlock, TomatoTopic } from "./blocks.js";
 
 const run = promisify(execFile);
 
@@ -60,6 +60,35 @@ export function parseModelTitle(output: string): string | null {
   return stripped === "" || stripped.length > 120 ? null : stripped;
 }
 
+const MAX_PROJECTS = 3;
+const MAX_TASKS_PER_PROJECT = 2;
+
+function shorten(topic: string): string {
+  return topic.length > MAX_TITLE_LENGTH
+    ? `${topic.slice(0, MAX_TITLE_LENGTH - 1)}…`
+    : topic;
+}
+
+export function tomatoTitle(topics: readonly TomatoTopic[]): string[] {
+  const groups = new Map<string, string[]>();
+  for (const { project, topic } of topics) {
+    const clean = cleanTopics([topic])[0];
+    const list = groups.get(project) ?? [];
+    if (clean !== undefined && !list.includes(clean)) list.push(clean);
+    groups.set(project, list);
+  }
+  const parts = [...groups].map(([project, list]) => {
+    if (list.length === 0) return project;
+    const shown = list.slice(0, MAX_TASKS_PER_PROJECT).map(shorten);
+    const extra = list.length - shown.length;
+    return `${project}: ${shown.join(", ")}${extra > 0 ? ` +${extra}` : ""}`;
+  });
+  const hidden = parts.length - MAX_PROJECTS;
+  return hidden > 0
+    ? [...parts.slice(0, MAX_PROJECTS), `+${hidden} more projects`]
+    : parts;
+}
+
 export type TitleModel = (prompt: string, signal?: AbortSignal) => Promise<string>;
 
 export const askHaiku: TitleModel = async (prompt, signal) => {
@@ -77,7 +106,9 @@ export interface TitleCache {
 }
 
 export async function titleForBlock(
-  block: Pick<CalendarBlock, "topics" | "labels">,
+  block: Pick<CalendarBlock, "topics" | "labels"> & {
+    tomatoTopics?: readonly TomatoTopic[];
+  },
   model: TitleModel,
   cache: TitleCache,
   signal?: AbortSignal,
@@ -105,5 +136,10 @@ export async function titleForBlock(
       if (threadTitle === "") threadTitle = fallbackTitle(block.topics);
     }
   }
-  return [threadTitle, ...block.labels].filter((part) => part !== "").join(", ");
+  const plain = [threadTitle, ...block.labels]
+    .filter((part) => part !== "")
+    .join(", ");
+  return [...tomatoTitle(block.tomatoTopics ?? []), plain]
+    .filter((part) => part !== "")
+    .join("; ");
 }

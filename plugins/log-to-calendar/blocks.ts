@@ -7,6 +7,12 @@ export interface ActivityPoint {
   label: string;
   fixed: boolean;
   threadId: string | null;
+  tomatoProject?: string;
+}
+
+export interface TomatoTopic {
+  project: string;
+  topic: string;
 }
 
 export interface PriorityRule {
@@ -20,6 +26,7 @@ export interface CalendarBlock {
   lane: Lane;
   topics: string[];
   labels: string[];
+  tomatoTopics: TomatoTopic[];
   threadIds: string[];
 }
 
@@ -87,13 +94,27 @@ export function buildBlocks(
           lane,
           topics: [],
           labels: [],
+          tomatoTopics: [],
           threadIds: [],
         };
         rawStart = point.at;
         rawEnd = point.at;
       }
       rawEnd = Math.max(rawEnd, point.at);
-      addUnique(point.fixed ? current.labels : current.topics, point.label);
+      if (point.tomatoProject !== undefined) {
+        const exists = current.tomatoTopics.some(
+          (item) =>
+            item.project === point.tomatoProject && item.topic === point.label,
+        );
+        if (!exists) {
+          current.tomatoTopics.push({
+            project: point.tomatoProject,
+            topic: point.label,
+          });
+        }
+      } else {
+        addUnique(point.fixed ? current.labels : current.topics, point.label);
+      }
       if (point.threadId !== null) addUnique(current.threadIds, point.threadId);
     }
     flush();

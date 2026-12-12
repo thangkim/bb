@@ -4,6 +4,7 @@ import {
   fallbackTitle,
   parseModelTitle,
   titleForBlock,
+  tomatoTitle,
   type TitleCache,
 } from "./titles.js";
 
@@ -82,5 +83,45 @@ describe("titleForBlock", () => {
       await titleForBlock({ topics: [], labels: ["Scrolling"] }, model, memoryCache()),
     ).toBe("Scrolling");
     expect(model).not.toHaveBeenCalled();
+  });
+});
+
+describe("tomatoTitle and project-first titles", () => {
+  it("groups tasks under their project name", () => {
+    expect(
+      tomatoTitle([
+        { project: "Agentation", topic: "Copy/send on" },
+        { project: "Agentation", topic: "Fix tooltip" },
+        { project: "Bots", topic: "Reply bot" },
+      ]),
+    ).toEqual(["Agentation: Copy/send on, Fix tooltip", "Bots: Reply bot"]);
+  });
+
+  it("puts the project first, then plain topics", async () => {
+    const model = async () => "Plain work";
+    const cache = memoryCache();
+    const title = await titleForBlock(
+      {
+        topics: ["x"],
+        labels: ["Slack"],
+        tomatoTopics: [{ project: "Agentation", topic: "Copy/send on" }],
+      },
+      model,
+      cache,
+    );
+    expect(title).toBe("Agentation: Copy/send on; Plain work, Slack");
+  });
+
+  it("limits tasks per project and the number of projects", () => {
+    const topics = [
+      ...["a", "b", "c"].map((topic) => ({ project: "P1", topic })),
+      ...["P2", "P3", "P4", "P5"].map((project) => ({ project, topic: "t" })),
+    ];
+    expect(tomatoTitle(topics)).toEqual([
+      "P1: a, b +1",
+      "P2: t",
+      "P3: t",
+      "+2 more projects",
+    ]);
   });
 });

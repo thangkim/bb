@@ -82,4 +82,15 @@ describe("buildBlocks", () => {
     expect(blocks[1]?.labels).toEqual(["Scrolling"]);
     expect(blocks[1]?.topics).toEqual([]);
   });
+
+  it("keeps Tomato topics apart from plain topics", () => {
+    const blocks = buildBlocks([
+      { ...point(0, "Copy/send on", "P2"), tomatoProject: "Agentation" },
+      point(60_000, "Plain thread", "P2"),
+    ]);
+    expect(blocks[0]?.tomatoTopics).toEqual([
+      { project: "Agentation", topic: "Copy/send on" },
+    ]);
+    expect(blocks[0]?.topics).toEqual(["Plain thread"]);
+  });
 });
