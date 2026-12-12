@@ -20,7 +20,7 @@ describe("parseSlackTask", () => {
 
   it("truncates a long title", () => {
     const task = parseSlackTask(JSON.stringify({ title: "x".repeat(100), description: "" }));
-    expect(task?.title).toHaveLength(60);
+    expect(task?.title).toHaveLength(40);
   });
 
   it("returns null for bad output", () => {
@@ -40,5 +40,14 @@ describe("parseSlackFailure", () => {
   it("returns the error sentence and ignores a task reply", () => {
     expect(parseSlackFailure('{"error":"Slack is not connected."}')).toBe("Slack is not connected.");
     expect(parseSlackFailure('{"title":"A","description":"B"}')).toBeNull();
+  });
+});
+
+describe("slackTaskPrompt style", () => {
+  it("asks for English and passes title examples", () => {
+    const prompt = slackTaskPrompt("https://acme.slack.com/archives/C1/p1", ["Fix empty space"]);
+    expect(prompt).toContain("in English");
+    expect(prompt).toContain('"Fix empty space"');
+    expect(prompt).toContain("2-5 words");
   });
 });

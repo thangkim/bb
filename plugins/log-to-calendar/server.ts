@@ -25,7 +25,9 @@ import {
   deleteEvent,
   exchangeCode,
   insertEvent,
+  parseServiceAccountKey,
   refreshAccessToken,
+  serviceAccountAccessToken,
   type FetchLike,
   type OAuthClient,
 } from "./google.js";
@@ -115,6 +117,13 @@ export default async function logToCalendarPlugin(
       type: "string",
       label: "Google OAuth client secret",
       description: "From the same OAuth client. Stored as a secret.",
+      secret: true,
+    },
+    googleServiceAccountKey: {
+      type: "string",
+      label: "Google service account key (JSON)",
+      description:
+        "Optional. The full key file of a service account that can edit your calendar. When set, it replaces the OAuth login and never expires. Set calendarId to your calendar email.",
       secret: true,
     },
     googleRefreshToken: {
@@ -269,6 +278,21 @@ export default async function logToCalendarPlugin(
     calendarId: string;
   }> {
     const values = await settings.get();
+    const calendarId =
+      typeof values.calendarId === "string" && values.calendarId !== ""
+        ? values.calendarId
+        : "primary";
+    if (
+      typeof values.googleServiceAccountKey === "string" &&
+      values.googleServiceAccountKey.trim() !== ""
+    ) {
+      const token = await serviceAccountAccessToken(
+        googleFetch,
+        parseServiceAccountKey(values.googleServiceAccountKey),
+        Date.now(),
+      );
+      return { token, calendarId };
+    }
     const client = readClient(values);
     if (typeof values.googleRefreshToken !== "string" || values.googleRefreshToken === "") {
       throw new PluginCliError("Google is not connected", {
@@ -281,13 +305,7 @@ export default async function logToCalendarPlugin(
       client,
       values.googleRefreshToken,
     );
-    return {
-      token,
-      calendarId:
-        typeof values.calendarId === "string" && values.calendarId !== ""
-          ? values.calendarId
-          : "primary",
-    };
+    return { token, calendarId };
   }
 
   function readClient(values: {

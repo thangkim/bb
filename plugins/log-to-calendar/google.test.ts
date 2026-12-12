@@ -6,6 +6,9 @@ import {
   deleteEvent,
   exchangeCode,
   insertEvent,
+  parseServiceAccountKey,
+  serviceAccountAccessToken,
+  signServiceAccountJwt,
   type FetchLike,
 } from "./google.js";
 import { createLedger } from "./ledger.js";
@@ -108,5 +111,45 @@ describe("ledger", () => {
     await ledger.markReverted("b", 3);
     expect((await ledger.lastActive())?.id).toBe("a");
     expect(await ledger.activeForDate("2026-12-11")).toBeNull();
+  });
+});
+
+describe("service account", () => {
+  it("signs a verifiable JWT and exchanges it for a token", async () => {
+    const { generateKeyPairSync, createVerify } = await import("node:crypto");
+    const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+    });
+    const key = {
+      client_email: "sa@example.iam.gserviceaccount.com",
+      private_key: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    };
+    const jwt = signServiceAccountJwt(key, 1_700_000_000_000);
+    const [header, claims, signature] = jwt.split(".");
+    const ok = createVerify("RSA-SHA256")
+      .update(`${header}.${claims}`)
+      .verify(publicKey, Buffer.from(signature ?? "", "base64url"));
+    expect(ok).toBe(true);
+    const decoded = JSON.parse(Buffer.from(claims ?? "", "base64url").toString());
+    expect(decoded.iss).toBe(key.client_email);
+    expect(decoded.exp - decoded.iat).toBe(3600);
+
+    let sentBody = "";
+    const fetcher = async (_url: string, init?: { body?: string }) => {
+      sentBody = init?.body ?? "";
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: "tok" }),
+        text: async () => "",
+      };
+    };
+    expect(await serviceAccountAccessToken(fetcher, key, 1_700_000_000_000)).toBe("tok");
+    expect(sentBody).toContain("jwt-bearer");
+  });
+
+  it("rejects a key file without a private key", () => {
+    expect(() => parseServiceAccountKey('{"client_email":"a"}')).toThrow();
+    expect(() => parseServiceAccountKey("nope")).toThrow();
   });
 });

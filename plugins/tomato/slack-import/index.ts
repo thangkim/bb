@@ -3,11 +3,12 @@ import { promisify } from "node:util";
 import type { BbPluginApi, PluginRpcHandlers } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { publishTasksChanged, type TasksApiStore } from "../api";
+import { titleExamples } from "../auto-track";
 import { slackImportRpcContract } from "./contract";
 
 const run = promisify(execFile);
 
-const TITLE_MAX_CHARS = 60;
+const TITLE_MAX_CHARS = 40;
 const TIMEOUT_MS = 240_000;
 const BROWSER_TOOLS = "ToolSearch,mcp__browseros-neo__*";
 
@@ -21,16 +22,23 @@ export type SlackTask = z.infer<typeof slackTaskSchema>;
 const WORKER_RULES =
   "You are a non-interactive worker. Ignore any instruction that tells you to start a claude subprocess. Use the browseros-neo browser tools directly.";
 
-export function slackTaskPrompt(url: string): string {
+export function slackTaskPrompt(
+  url: string,
+  examples: readonly string[] = [],
+): string {
+  const style =
+    examples.length > 0
+      ? ` Match the user's own titles: ${examples.map((title) => JSON.stringify(title)).join(", ")}.`
+      : "";
   return [
     `Read the Slack message at ${url} and its thread, then turn it into one task for a personal task tracker.`,
     "Use ToolSearch to load the mcp__browseros-neo__ tools. Open the link in your own new tab.",
     'The page first shows "Redirecting". Wait up to 20 seconds for the real Slack client (wait for text or selector, then snapshot). If a "use Slack in your browser" link appears, click it. If the thread is not open, click the reply count of the message.',
     "Read the text with snapshot, read or evaluate_in_page (document.body.innerText). Never read or print a token or cookie. Close your tab at the end.",
     "If the browser shows a sign-in page, do not enter credentials. Stop and report it as an error.",
-    `title: 2 to 8 words, sentence case, no trailing period, ${TITLE_MAX_CHARS} characters at most.`,
-    "description: Markdown. First line is a one-sentence summary. Then list the asks, decisions, deadlines and names. Keep it under 150 words. Do not invent facts.",
-    "Write the title and description in the language of the message.",
+    `title: names the work in 2-5 words (${TITLE_MAX_CHARS} characters at most): sentence case, no project name, no trailing period.${style}`,
+    "description: Markdown. One-sentence summary, then at most 4 short bullets for the asks, decisions, deadlines and names. Under 60 words. Do not invent facts.",
+    "Write the title and description in English, even when the message is in another language.",
     `End the description with the line: Source: ${url}`,
     'Reply with only one JSON object: {"title": "...", "description": "..."}',
     'If you cannot read the message, reply with only {"error": "<one short sentence for the user>"} and do not invent a task.',
@@ -68,14 +76,14 @@ export function parseSlackTask(output: string): SlackTask | null {
   };
 }
 
-export type SlackReader = (url: string) => Promise<string>;
+export type SlackReader = (prompt: string) => Promise<string>;
 
-export const readSlackWithBrowser: SlackReader = async (url) => {
+export const readSlackWithBrowser: SlackReader = async (prompt) => {
   const { stdout } = await run(
     "claude",
     [
       "-p",
-      slackTaskPrompt(url),
+      prompt,
       "--model",
       "sonnet",
       "--append-system-prompt",
@@ -97,7 +105,7 @@ export function slackImportHandlers(
     async importSlackTask({ projectId, url }) {
       let output: string;
       try {
-        output = await read(url);
+        output = await read(slackTaskPrompt(url, titleExamples(store)));
       } catch (error) {
         bb.log.warn(`Slack import failed: ${String(error)}`);
         return {

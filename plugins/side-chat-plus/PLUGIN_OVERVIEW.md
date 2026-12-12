@@ -8,6 +8,7 @@ Ask a follow-up question about one message without adding noise to the main conv
 - A **Send to main thread** action on side-chat replies. It queues the reply as a message in the original thread.
 - An automatic label. The side chat agent names the thread itself with the `side_chat_set_title` tool (a 2 to 5 word name). The name becomes the thread title and the panel tab's label, and Tomato shows it under the parent thread.
 - An editable title at the top of the panel. Click it, type, and press Enter to rename; Escape cancels. A name you set is never replaced by the agent.
+- A **Make main thread** button in the panel, a **Move out of parent thread** row in the tab's right-click menu, and drag-out: drag the tab from the side panel onto the thread area. All three detach the side chat so it becomes a normal thread. It keeps its project, folder and source-thread link, so Tomato keeps it on the same task.
 
 ## How it works
 

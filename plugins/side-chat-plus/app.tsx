@@ -166,6 +166,28 @@ async function createAndOpenSideChat({
   });
 }
 
+async function promoteSideChat(
+  sdk: ReturnType<typeof useSdk>,
+  navigate: ReturnType<typeof useBbNavigate>,
+  threadId: string,
+): Promise<void> {
+  try {
+    await sdk.threads.update({
+      threadId,
+      parentThreadId: null,
+      visibility: "visible",
+    });
+    navigate.toThread(threadId);
+    toast.success("Side chat is now a main thread");
+  } catch (error) {
+    toast.error(
+      `Failed to make main thread: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+}
+
 function ReplyingTo({ anchorText }: { anchorText: string }) {
   const trimmed = anchorText.trim();
   const [expanded, setExpanded] = useState(false);
@@ -368,6 +390,188 @@ function SideChatTitle({
   );
 }
 
+const TAB_DRAG_MIN_DISTANCE_PX = 48;
+const TAB_MENU_ROW_ATTRIBUTE = "data-side-chat-move-out";
+const TAB_MENU_LABEL_SUFFIX = " tab actions";
+const THREAD_PATH_PATTERN = /\/threads\/(thr_[A-Za-z0-9]+)/;
+
+export function threadIdFromPath(pathname: string): string | null {
+  return THREAD_PATH_PATTERN.exec(pathname)?.[1] ?? null;
+}
+
+export function tabLabelFromMenuLabel(menuLabel: string | null): string | null {
+  if (menuLabel === null || !menuLabel.endsWith(TAB_MENU_LABEL_SUFFIX)) {
+    return null;
+  }
+  return menuLabel.slice(0, -TAB_MENU_LABEL_SUFFIX.length);
+}
+
+interface SideChatCandidate {
+  id: string;
+  title: string | null;
+  visibility: string;
+}
+
+export function matchSideChatByLabel(
+  candidates: readonly SideChatCandidate[],
+  label: string,
+): string | null {
+  const matches = candidates.filter(
+    (thread) =>
+      thread.visibility === "hidden" &&
+      (thread.title?.trim() || PANEL_TAB_TITLE) === label,
+  );
+  return matches.length === 1 ? matches[0].id : null;
+}
+
+function tabElementFrom(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) return null;
+  const content = target.closest("[data-secondary-panel-tab-content]");
+  if (content === null) return null;
+  let node: Element | null = target;
+  while (node !== null && node.parentElement !== content) {
+    node = node.parentElement;
+  }
+  return node instanceof HTMLElement ? node : null;
+}
+
+function SideChatTabMenuBridge() {
+  const sdk = useSdk();
+  const navigate = useBbNavigate();
+
+  useEffect(() => {
+    let pending: Promise<string | null> = Promise.resolve(null);
+    let pendingLabel: string | null = null;
+
+    const lookup = (tab: HTMLElement): Promise<string | null> | null => {
+      const sourceThreadId = threadIdFromPath(window.location.href);
+      if (sourceThreadId === null) return null;
+      const label = tab.textContent?.trim() ?? "";
+      return Promise.resolve()
+        .then(() =>
+          sdk.threads.list({
+            sourceThreadId,
+            originKind: "fork",
+            includeHidden: true,
+            archived: false,
+          }),
+        )
+        .then((threads) => matchSideChatByLabel(threads, label))
+        .catch(() => null);
+    };
+
+    const onContextMenu = (event: MouseEvent) => {
+      const tab = tabElementFrom(event.target);
+      const result = tab === null ? null : lookup(tab);
+      if (tab === null || result === null) {
+        pendingLabel = null;
+        pending = Promise.resolve(null);
+        return;
+      }
+      pendingLabel = tab.textContent?.trim() ?? "";
+      pending = result;
+    };
+
+    let drag: {
+      startX: number;
+      startY: number;
+      aside: Element | null;
+      threadId: Promise<string | null>;
+    } | null = null;
+
+    const onPointerDown = (event: PointerEvent) => {
+      drag = null;
+      if (event.button !== 0) return;
+      const tab = tabElementFrom(event.target);
+      const result = tab === null ? null : lookup(tab);
+      if (tab === null || result === null) return;
+      drag = {
+        startX: event.clientX,
+        startY: event.clientY,
+        aside: tab.closest("aside"),
+        threadId: result,
+      };
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      const current = drag;
+      drag = null;
+      if (current === null || current.aside === null) return;
+      const distance = Math.hypot(
+        event.clientX - current.startX,
+        event.clientY - current.startY,
+      );
+      if (distance < TAB_DRAG_MIN_DISTANCE_PX) return;
+      const dropTarget = document.elementFromPoint(
+        event.clientX,
+        event.clientY,
+      );
+      if (dropTarget === null || current.aside.contains(dropTarget)) return;
+      if (dropTarget.closest('[role="menu"]') !== null) return;
+      void current.threadId.then((threadId) => {
+        if (threadId !== null) void promoteSideChat(sdk, navigate, threadId);
+      });
+    };
+
+    const addRow = async (menu: HTMLElement) => {
+      const label = tabLabelFromMenuLabel(menu.getAttribute("aria-label"));
+      if (label === null || label !== pendingLabel) return;
+      const threadId = await pending;
+      if (
+        threadId === null ||
+        !menu.isConnected ||
+        menu.querySelector(`[${TAB_MENU_ROW_ATTRIBUTE}]`) !== null
+      ) {
+        return;
+      }
+      const template = menu.querySelector<HTMLElement>('[role="menuitem"]');
+      if (template === null) return;
+      const row = template.cloneNode(false) as HTMLElement;
+      row.removeAttribute("data-disabled");
+      row.removeAttribute("aria-disabled");
+      row.removeAttribute("data-highlighted");
+      row.setAttribute(TAB_MENU_ROW_ATTRIBUTE, "");
+      row.textContent = "Move out of parent thread";
+      row.addEventListener("pointerenter", () => row.focus());
+      row.addEventListener("click", () => {
+        menu.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+        void promoteSideChat(sdk, navigate, threadId);
+      });
+      const separator = document.createElement("div");
+      separator.setAttribute("role", "separator");
+      separator.className =
+        menu.querySelector('[role="separator"]')?.className ?? "";
+      menu.prepend(row, separator);
+    };
+
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          const menu = node.matches('[role="menu"]')
+            ? node
+            : node.querySelector<HTMLElement>('[role="menu"]');
+          if (menu !== null) void addRow(menu);
+        }
+      }
+    });
+    document.addEventListener("contextmenu", onContextMenu, true);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("pointerup", onPointerUp, true);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      document.removeEventListener("contextmenu", onContextMenu, true);
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("pointerup", onPointerUp, true);
+      observer.disconnect();
+    };
+  }, [navigate, sdk]);
+
+  return null;
+}
+
 function SideChatPanel({ params }: PluginThreadPanelProps) {
   const sdk = useSdk();
   const parsed = parsePanelParams(params);
@@ -379,21 +583,7 @@ function SideChatPanel({ params }: PluginThreadPanelProps) {
   const navigate = useBbNavigate();
   const promote = useCallback(async () => {
     if (sideChatThreadId === null) return;
-    try {
-      await sdk.threads.update({
-        threadId: sideChatThreadId,
-        parentThreadId: null,
-        visibility: "visible",
-      });
-      navigate.toThread(sideChatThreadId);
-      toast.success("Side chat is now a main thread");
-    } catch (error) {
-      toast.error(
-        `Failed to make main thread: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
+    await promoteSideChat(sdk, navigate, sideChatThreadId);
   }, [navigate, sdk, sideChatThreadId]);
 
   const sendToMain = useCallback(
@@ -458,6 +648,10 @@ function SideChatPanel({ params }: PluginThreadPanelProps) {
 }
 
 export default definePluginApp((app) => {
+  app.slots.experimental_appOverlay({
+    id: "side-chat-tab-menu",
+    component: SideChatTabMenuBridge,
+  });
   app.slots.messageAction({
     id: "reply-in-side-chat",
     title: "Reply in side chat",

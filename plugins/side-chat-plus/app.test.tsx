@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 
 const app = await loadPluginApp(() => import("./app"));
-const { parsePanelParams } = await import("./app");
+const {
+  parsePanelParams,
+  matchSideChatByLabel,
+  tabLabelFromMenuLabel,
+  threadIdFromPath,
+} = await import("./app");
 
 afterEach(() => {
   cleanup();
@@ -245,7 +250,9 @@ describe("SideChatPanel", () => {
       { rpc: {}, sdk: { threads: { get } } },
     );
 
-    await waitFor(() => expect(get).toHaveBeenCalledWith({ threadId: "thr_fork" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith({ threadId: "thr_fork" }),
+    );
     expect(
       slot.getByRole("button", { name: "Rename side chat" }).textContent,
     ).toContain("Naming after the first reply");
@@ -318,13 +325,17 @@ describe("SideChatPanel", () => {
         rpc: {},
         sdk: {
           threads: {
-            get: vi.fn(async () => ({ id: "thr_fork", title: "Keep" }) as never),
+            get: vi.fn(
+              async () => ({ id: "thr_fork", title: "Keep" }) as never,
+            ),
             update,
           },
         },
       },
     );
-    const button = await slot.findByRole("button", { name: "Rename side chat" });
+    const button = await slot.findByRole("button", {
+      name: "Rename side chat",
+    });
     await waitFor(() => expect(button.textContent).toContain("Keep"));
     fireEvent.click(button);
     const input = slot.getByRole("textbox", { name: "Side chat title" });
@@ -345,5 +356,39 @@ describe("SideChatPanel", () => {
     expect(slot.getByRole("alert").textContent).toContain(
       "missing its thread reference",
     );
+  });
+});
+
+describe("tab menu helpers", () => {
+  it("reads the thread id from the path", () => {
+    expect(threadIdFromPath("/projects/proj_a/threads/thr_abc123")).toBe(
+      "thr_abc123",
+    );
+    expect(threadIdFromPath("/projects/proj_a")).toBeNull();
+  });
+
+  it("reads the tab label from the menu label", () => {
+    expect(tabLabelFromMenuLabel("Side chat tab actions")).toBe("Side chat");
+    expect(tabLabelFromMenuLabel("Other menu")).toBeNull();
+    expect(tabLabelFromMenuLabel(null)).toBeNull();
+  });
+
+  it("matches only one hidden side chat by tab label", () => {
+    const make = (id: string, title: string | null, visibility = "hidden") => ({
+      id,
+      title,
+      titleFallback: "first message text",
+      visibility,
+    });
+    expect(
+      matchSideChatByLabel([make("a", "Fix bug"), make("b", null)], "Fix bug"),
+    ).toBe("a");
+    expect(matchSideChatByLabel([make("b", null)], "Side chat")).toBe("b");
+    expect(
+      matchSideChatByLabel([make("a", "Same"), make("b", "Same")], "Same"),
+    ).toBeNull();
+    expect(
+      matchSideChatByLabel([make("a", "Fix bug", "visible")], "Fix bug"),
+    ).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { createSign } from "node:crypto";
 import { z } from "zod";
 import type { Lane } from "./blocks.js";
 
@@ -113,6 +114,67 @@ export async function refreshAccessToken(
     client_id: client.clientId,
     client_secret: client.clientSecret,
     grant_type: "refresh_token",
+  });
+  return token.access_token;
+}
+
+const serviceAccountKeySchema = z.object({
+  client_email: z.string().min(1),
+  private_key: z.string().min(1),
+});
+
+export type ServiceAccountKey = z.infer<typeof serviceAccountKeySchema>;
+
+export function parseServiceAccountKey(raw: string): ServiceAccountKey {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new GoogleApiError("The service account key is not valid JSON", 400);
+  }
+  const result = serviceAccountKeySchema.safeParse(parsed);
+  if (!result.success) {
+    throw new GoogleApiError(
+      "The service account key has no client_email or private_key",
+      400,
+    );
+  }
+  return result.data;
+}
+
+function base64Url(value: string | Buffer): string {
+  return Buffer.from(value).toString("base64url");
+}
+
+export function signServiceAccountJwt(
+  key: ServiceAccountKey,
+  nowMs: number,
+): string {
+  const issuedAt = Math.floor(nowMs / 1000);
+  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = base64Url(
+    JSON.stringify({
+      iss: key.client_email,
+      scope: SCOPE,
+      aud: "https://oauth2.googleapis.com/token",
+      iat: issuedAt,
+      exp: issuedAt + 3600,
+    }),
+  );
+  const signature = createSign("RSA-SHA256")
+    .update(`${header}.${claims}`)
+    .sign(key.private_key);
+  return `${header}.${claims}.${base64Url(signature)}`;
+}
+
+export async function serviceAccountAccessToken(
+  fetcher: FetchLike,
+  key: ServiceAccountKey,
+  nowMs: number,
+): Promise<string> {
+  const token = await postToken(fetcher, {
+    grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    assertion: signServiceAccountJwt(key, nowMs),
   });
   return token.access_token;
 }
