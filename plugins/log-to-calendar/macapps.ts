@@ -28,7 +28,7 @@ export async function readMacAppPoints(
   warn: (message: string) => void,
   dbPath: string = KNOWLEDGE_DB,
 ): Promise<ActivityPoint[]> {
-  const dir = await mkdtemp(join(tmpdir(), "work-calendar-"));
+  const dir = await mkdtemp(join(tmpdir(), "log-to-calendar-"));
   try {
     const copy = join(dir, "knowledgeC.db");
     try {

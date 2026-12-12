@@ -149,7 +149,7 @@ export async function insertEvent(
       end: { dateTime: new Date(event.end).toISOString() },
       colorId: colorIdFor(event.lane),
       extendedProperties: {
-        private: { workCalendarBatch: event.batchId },
+        private: { logToCalendarBatch: event.batchId },
       },
     }),
   });

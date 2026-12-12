@@ -38,7 +38,7 @@ import {
   type TitleCache,
 } from "./titles.js";
 
-const PLUGIN_ID = "work-calendar";
+const PLUGIN_ID = "log-to-calendar";
 const PAGE_SIZE = 100;
 const ACTIVITY_TYPES = [
   "client/turn/requested",
@@ -96,7 +96,7 @@ export function formatBlocks(blocks: readonly TitledBlock[]): string {
     .join("\n");
 }
 
-export default async function workCalendarPlugin(
+export default async function logToCalendarPlugin(
   bb: BbPluginApi,
 ): Promise<void> {
   const settings = bb.settings.define({
@@ -120,7 +120,7 @@ export default async function workCalendarPlugin(
     googleRefreshToken: {
       type: "string",
       label: "Google refresh token",
-      description: "Set by `bb work-calendar auth`. Do not edit.",
+      description: "Set by `bb log-to-calendar auth`. Do not edit.",
       secret: true,
     },
     calendarId: {
@@ -273,7 +273,7 @@ export default async function workCalendarPlugin(
     if (typeof values.googleRefreshToken !== "string" || values.googleRefreshToken === "") {
       throw new PluginCliError("Google is not connected", {
         code: "not_authorized",
-        hint: "Run `bb work-calendar auth` and open the printed link.",
+        hint: "Run `bb log-to-calendar auth` and open the printed link.",
       });
     }
     const token = await refreshAccessToken(
@@ -302,7 +302,7 @@ export default async function workCalendarPlugin(
     ) {
       throw new PluginCliError("Google OAuth client is not set", {
         code: "client_missing",
-        hint: "Run `bb plugin config work-calendar set googleClientId <id>` and the same for googleClientSecret.",
+        hint: "Run `bb plugin config log-to-calendar set googleClientId <id>` and the same for googleClientSecret.",
       });
     }
     return {
@@ -388,7 +388,7 @@ export default async function workCalendarPlugin(
               }
               const code = url.searchParams.get("code");
               if (code === null || url.searchParams.get("state") !== state) {
-                response.writeHead(400).end("Authorization failed. Run `bb work-calendar auth` again.");
+                response.writeHead(400).end("Authorization failed. Run `bb log-to-calendar auth` again.");
                 return;
               }
               exchangeCode(googleFetch, client, code)
@@ -444,7 +444,7 @@ export default async function workCalendarPlugin(
             if (existing !== null && input.options.replace !== true) {
               throw new PluginCliError(`${date} already has an active batch`, {
                 code: "already_synced",
-                hint: "Run with --replace, or `bb work-calendar revert` first.",
+                hint: "Run with --replace, or `bb log-to-calendar revert` first.",
               });
             }
             const blocks = await computeBlocks(
@@ -484,7 +484,7 @@ export default async function workCalendarPlugin(
                 `Stopped after ${eventIds.length} of ${blocks.length} events: ${detail}`,
                 {
                   code: "sync_partial",
-                  hint: "Run `bb work-calendar revert` to remove the events written so far.",
+                  hint: "Run `bb log-to-calendar revert` to remove the events written so far.",
                 },
               );
             }
@@ -492,7 +492,7 @@ export default async function workCalendarPlugin(
               exitCode: 0,
               stdout: input.options.json
                 ? JSON.stringify({ batchId, events: eventIds.length })
-                : `Wrote ${eventIds.length} events for ${date}. Undo with \`bb work-calendar revert\`.\n${formatBlocks(blocks)}`,
+                : `Wrote ${eventIds.length} events for ${date}. Undo with \`bb log-to-calendar revert\`.\n${formatBlocks(blocks)}`,
             };
           },
         }),

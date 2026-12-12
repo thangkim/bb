@@ -60,7 +60,7 @@ describe("insertEvent", () => {
     expect(id).toBe("evt1");
     const body = JSON.parse(fetcher.mock.calls[0]?.[1]?.body ?? "{}");
     expect(body.colorId).toBe("6");
-    expect(body.extendedProperties.private.workCalendarBatch).toBe("b1");
+    expect(body.extendedProperties.private.logToCalendarBatch).toBe("b1");
   });
 
   it("throws a typed error on failure", async () => {

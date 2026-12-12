@@ -1,5 +1,5 @@
 {
-  "name": "bb-plugin-work-calendar",
+  "name": "bb-plugin-log-to-calendar",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "bbPluginSdk": ">=0.6.39"
   },
   "bb": {
-    "name": "Work calendar",
+    "name": "Log to calendar",
     "description": "Turn a day of thread activity into prioritized, color-coded calendar blocks",
     "branding": {
       "icon": "Calendar"

@@ -31,7 +31,7 @@ export async function readBravePoints(
   day: { start: number; end: number },
   historyPath: string = BRAVE_HISTORY,
 ): Promise<ActivityPoint[]> {
-  const dir = await mkdtemp(join(tmpdir(), "work-calendar-"));
+  const dir = await mkdtemp(join(tmpdir(), "log-to-calendar-"));
   try {
     const copy = join(dir, "History");
     await copyFile(historyPath, copy);

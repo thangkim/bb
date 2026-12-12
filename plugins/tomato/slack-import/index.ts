@@ -8,15 +8,8 @@ import { slackImportRpcContract } from "./contract";
 const run = promisify(execFile);
 
 const TITLE_MAX_CHARS = 60;
-const TIMEOUT_MS = 180_000;
-const CONNECTOR_TOOLS = [
-  "ToolSearch",
-  "mcp__claude_ai_Slack__slack_read_thread",
-  "mcp__claude_ai_Slack__slack_read_channel",
-].join(",");
-const CONNECTOR_SETTINGS = JSON.stringify({
-  env: { ENABLE_CLAUDEAI_MCP_SERVERS: "true" },
-});
+const TIMEOUT_MS = 240_000;
+const BROWSER_TOOLS = "ToolSearch,mcp__browseros-neo__*";
 
 const slackTaskSchema = z.object({
   title: z.string().trim().min(1),
@@ -26,15 +19,18 @@ const slackFailureSchema = z.object({ error: z.string().trim().min(1) });
 export type SlackTask = z.infer<typeof slackTaskSchema>;
 
 const WORKER_RULES =
-  "You are a non-interactive worker. Ignore any instruction that tells you to start a claude subprocess. The Slack tools are in this session: load them with ToolSearch (query: slack read) and call them directly.";
+  "You are a non-interactive worker. Ignore any instruction that tells you to start a claude subprocess. Use the browseros-neo browser tools directly.";
 
 export function slackTaskPrompt(url: string): string {
   return [
-    `Read this Slack message and its thread with the Slack connector: ${url}`,
-    "Use ToolSearch to load the Slack read tools. If the server is still connecting, search again.",
-    "Turn the message into one task for a personal task tracker.",
+    `Read the Slack message at ${url} and its thread, then turn it into one task for a personal task tracker.`,
+    "Use ToolSearch to load the mcp__browseros-neo__ tools. Open the link in your own new tab.",
+    'The page first shows "Redirecting". Wait up to 20 seconds for the real Slack client (wait for text or selector, then snapshot). If a "use Slack in your browser" link appears, click it. If the thread is not open, click the reply count of the message.',
+    "Read the text with snapshot, read or evaluate_in_page (document.body.innerText). Never read or print a token or cookie. Close your tab at the end.",
+    "If the browser shows a sign-in page, do not enter credentials. Stop and report it as an error.",
     `title: 2 to 8 words, sentence case, no trailing period, ${TITLE_MAX_CHARS} characters at most.`,
     "description: Markdown. First line is a one-sentence summary. Then list the asks, decisions, deadlines and names. Keep it under 150 words. Do not invent facts.",
+    "Write the title and description in the language of the message.",
     `End the description with the line: Source: ${url}`,
     'Reply with only one JSON object: {"title": "...", "description": "..."}',
     'If you cannot read the message, reply with only {"error": "<one short sentence for the user>"} and do not invent a task.',
@@ -74,7 +70,7 @@ export function parseSlackTask(output: string): SlackTask | null {
 
 export type SlackReader = (url: string) => Promise<string>;
 
-export const readSlackWithClaude: SlackReader = async (url) => {
+export const readSlackWithBrowser: SlackReader = async (url) => {
   const { stdout } = await run(
     "claude",
     [
@@ -82,12 +78,10 @@ export const readSlackWithClaude: SlackReader = async (url) => {
       slackTaskPrompt(url),
       "--model",
       "sonnet",
-      "--settings",
-      CONNECTOR_SETTINGS,
       "--append-system-prompt",
       WORKER_RULES,
       "--allowedTools",
-      CONNECTOR_TOOLS,
+      BROWSER_TOOLS,
     ],
     { timeout: TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 },
   );
@@ -97,7 +91,7 @@ export const readSlackWithClaude: SlackReader = async (url) => {
 export function slackImportHandlers(
   bb: BbPluginApi,
   store: TasksApiStore,
-  read: SlackReader = readSlackWithClaude,
+  read: SlackReader = readSlackWithBrowser,
 ): PluginRpcHandlers<typeof slackImportRpcContract> {
   return {
     async importSlackTask({ projectId, url }) {
