@@ -35,7 +35,7 @@ export function isVoiceShortcut(event: KeyboardEvent): boolean {
 
 export function isVoiceSendShortcut(event: KeyboardEvent): boolean {
   return (
-    event.code === "KeyR" &&
+    event.key === "Enter" &&
     event.metaKey &&
     !event.altKey &&
     !event.shiftKey &&

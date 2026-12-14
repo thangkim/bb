@@ -76,16 +76,14 @@ describe("voice shortcut", () => {
     controller.abort();
   });
 
-  it("sends on Cmd+R while recording and ignores it otherwise", () => {
-    const onReload = vi.fn();
+  it("sends on Cmd+Enter while recording and ignores it otherwise", () => {
     const controller = new AbortController();
     mountVoiceShortcut(controller.signal);
-    document.body.addEventListener("keydown", onReload);
-    expect(press({ code: "KeyR", metaKey: true }).defaultPrevented).toBe(false);
+    expect(press({ key: "Enter", metaKey: true }).defaultPrevented).toBe(false);
     const send = addButton("Send voice input");
     const onClick = vi.fn();
     send.addEventListener("click", onClick);
-    const event = press({ code: "KeyR", metaKey: true });
+    const event = press({ key: "Enter", metaKey: true });
     expect(onClick).toHaveBeenCalledOnce();
     expect(event.defaultPrevented).toBe(true);
     controller.abort();

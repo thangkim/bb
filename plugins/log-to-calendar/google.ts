@@ -27,7 +27,7 @@ const COLOR_IDS: Record<Lane, string> = {
   other: "7",
   scrolling: "8",
   dance: "5",
-  sleep: "3",
+  sleep: "9",
 };
 
 export function colorIdFor(lane: Lane): string {
