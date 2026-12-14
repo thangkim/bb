@@ -23,13 +23,13 @@ const day = (iso: string) => {
 };
 
 describe("parseSleepCsv", () => {
-  it("drops repeats, broken lines, date-only lines and In Bed", () => {
-    expect(parseSleepCsv(CSV)).toHaveLength(5);
+  it("drops repeats, broken lines, date-only lines, Awake and In Bed", () => {
+    expect(parseSleepCsv(CSV)).toHaveLength(4);
   });
 });
 
 describe("sleepPointsForDay", () => {
-  it("makes one night block that crosses a long Awake stretch", () => {
+  it("makes one night event that spans a long Awake stretch", () => {
     const points = sleepPointsForDay(parseSleepCsv(CSV), day("2026-12-14"));
     const blocks = buildBlocks(points);
     expect(blocks).toHaveLength(1);
@@ -39,23 +39,34 @@ describe("sleepPointsForDay", () => {
     expect(blocks[0]?.end).toBe(Date.parse("2026-12-14T09:00:00+07:00"));
   });
 
+  it("keeps two sleeps more than 1 hour apart as two events", () => {
+    const samples = parseSleepCsv(
+      [
+        "2026-12-14T01:00:00+07:00,2026-12-14T07:00:00+07:00,Core",
+        "2026-12-14T14:00:00+07:00,2026-12-14T14:45:00+07:00,Core",
+      ].join("\n"),
+    );
+    const blocks = buildBlocks(sleepPointsForDay(samples, day("2026-12-14")));
+    expect(blocks).toHaveLength(2);
+  });
+
   it("keeps the evening sample on its own day", () => {
-    const points = sleepPointsForDay(parseSleepCsv(CSV), day("2026-12-13"));
-    expect(points.map((point) => point.at)).toEqual([
-      Date.parse("2026-12-13T21:17:53+07:00"),
-      Date.parse("2026-12-13T22:20:57+07:00"),
-    ]);
+    const blocks = buildBlocks(
+      sleepPointsForDay(parseSleepCsv(CSV), day("2026-12-13")),
+    );
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]?.start).toBe(Date.parse("2026-12-13T21:15:00+07:00"));
+    expect(blocks[0]?.end).toBe(Date.parse("2026-12-13T22:15:00+07:00"));
   });
 
   it("clamps a sample that crosses midnight to the day", () => {
     const samples = parseSleepCsv(
       "2026-12-13T23:00:00+07:00,2026-12-14T07:00:00+07:00,Core",
     );
-    const points = sleepPointsForDay(samples, day("2026-12-14"));
-    expect(points.map((point) => point.at)).toEqual([
-      Date.parse("2026-12-14T00:00:00+07:00"),
-      Date.parse("2026-12-14T07:00:00+07:00"),
-    ]);
+    const blocks = buildBlocks(sleepPointsForDay(samples, day("2026-12-14")));
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]?.start).toBe(Date.parse("2026-12-14T00:00:00+07:00"));
+    expect(blocks[0]?.end).toBe(Date.parse("2026-12-14T07:00:00+07:00"));
   });
 });
 

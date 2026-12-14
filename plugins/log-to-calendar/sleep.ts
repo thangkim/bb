@@ -1,20 +1,21 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { ActivityPoint } from "./blocks.js";
+import { SLOT_MS, type ActivityPoint } from "./blocks.js";
 
 export const SLEEP_FILE = join(
   homedir(),
   "Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/log-to-calendar/sleep.csv",
 );
 
-const STAGES: ReadonlySet<string> = new Set([
+const ASLEEP_STAGES: ReadonlySet<string> = new Set([
   "Asleep",
   "Core",
   "Deep",
   "REM",
-  "Awake",
 ]);
+
+export const SLEEP_MERGE_MS = 60 * 60_000;
 
 interface SleepSample {
   start: number;
@@ -32,7 +33,7 @@ export function parseSleepCsv(text: string): SleepSample[] {
     if (startText === undefined || endText === undefined || stage === undefined) {
       continue;
     }
-    if (!STAGES.has(stage.trim())) continue;
+    if (!ASLEEP_STAGES.has(stage.trim())) continue;
     const start = Date.parse(startText.trim());
     const end = Date.parse(endText.trim());
     if (Number.isNaN(start) || Number.isNaN(end) || end <= start) continue;
@@ -45,23 +46,34 @@ export function sleepPointsForDay(
   samples: readonly SleepSample[],
   day: { start: number; end: number },
 ): ActivityPoint[] {
-  const points: ActivityPoint[] = [];
-  for (const sample of samples) {
-    if (sample.end <= day.start || sample.start >= day.end) continue;
-    for (const at of [
-      Math.max(sample.start, day.start),
-      Math.min(sample.end, day.end),
-    ]) {
-      points.push({
-        at,
-        lane: "sleep",
-        label: "Sleep",
-        fixed: true,
-        threadId: null,
-      });
+  const inDay = samples
+    .filter((sample) => sample.end > day.start && sample.start < day.end)
+    .map((sample) => ({
+      start: Math.max(sample.start, day.start),
+      end: Math.min(sample.end, day.end),
+    }))
+    .sort((a, b) => a.start - b.start);
+  const spans: SleepSample[] = [];
+  for (const sample of inDay) {
+    const last = spans[spans.length - 1];
+    if (last !== undefined && sample.start - last.end <= SLEEP_MERGE_MS) {
+      last.end = Math.max(last.end, sample.end);
+    } else {
+      spans.push({ ...sample });
     }
   }
+  const points: ActivityPoint[] = [];
+  for (const span of spans) {
+    for (let at = span.start; at < span.end; at += SLOT_MS) {
+      points.push(sleepPoint(at));
+    }
+    points.push(sleepPoint(span.end));
+  }
   return points;
+}
+
+function sleepPoint(at: number): ActivityPoint {
+  return { at, lane: "sleep", label: "Sleep", fixed: true, threadId: null };
 }
 
 export async function readSleepPoints(
