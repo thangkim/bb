@@ -22,8 +22,10 @@ export function findOpenInTrigger(menu: Element): HTMLElement | undefined {
 function waitForFinderItem(signal: AbortSignal): Promise<HTMLElement | null> {
   return new Promise((resolve) => {
     const find = () =>
-      menuItems(document).find((item) => labelOf(item) === FINDER_LABEL) ??
-      null;
+      menuItems(document).find(
+        (item) =>
+          labelOf(item) === FINDER_LABEL && !item.hasAttribute(ITEM_MARK),
+      ) ?? null;
     const existing = find();
     if (existing !== null) {
       resolve(existing);
