@@ -1,4 +1,4 @@
-export type Lane = "P1" | "P2" | "other" | "scrolling" | "dance";
+export type Lane = "P1" | "P2" | "other" | "scrolling" | "dance" | "sleep";
 export type Priority = "P1" | "P2" | "other";
 
 export interface ActivityPoint {
@@ -39,6 +39,7 @@ const LANE_ORDER: Record<Lane, number> = {
   other: 2,
   dance: 3,
   scrolling: 4,
+  sleep: 5,
 };
 
 export function roundToSlot(ms: number): number {

@@ -18,6 +18,7 @@ import {
 } from "./blocks.js";
 import { readBravePoints } from "./brave.js";
 import { readMacAppPoints } from "./macapps.js";
+import { SLEEP_FILE, readSleepPoints } from "./sleep.js";
 import {
   GoogleApiError,
   LOOPBACK_PORT,
@@ -144,6 +145,12 @@ export default async function logToCalendarPlugin(
       description: "Calendar that receives events. Use primary for your main calendar.",
       default: "primary",
     },
+    sleepFile: {
+      type: "string",
+      label: "Sleep file path",
+      description:
+        "CSV written by the iOS Shortcut Log sleep. Leave empty for the default Shortcuts folder in iCloud Drive.",
+    },
     gapMinutes: {
       type: "number",
       label: "Gap that starts a new block (minutes)",
@@ -249,7 +256,7 @@ export default async function logToCalendarPlugin(
   ): Promise<TitledBlock[]> {
     const day = parseDay(date);
     const rules = await loadRules();
-    const { gapMinutes } = await settings.get();
+    const { gapMinutes, sleepFile } = await settings.get();
     const gapMs =
       typeof gapMinutes === "number" && gapMinutes > 0
         ? gapMinutes * 60_000
@@ -266,6 +273,13 @@ export default async function logToCalendarPlugin(
       ...(await collectThreadPoints(day, rules, tomato, signal)),
       ...(await readBravePoints(day)),
       ...(await readMacAppPoints(day, (message) => bb.log.warn(message))),
+      ...(await readSleepPoints(
+        day,
+        (message) => bb.log.warn(message),
+        typeof sleepFile === "string" && sleepFile.trim() !== ""
+          ? sleepFile.trim()
+          : SLEEP_FILE,
+      )),
     ];
     const cache: TitleCache = {
       get: async (key) => {
