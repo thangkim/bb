@@ -20,7 +20,7 @@ bb settings keyboard reset plugin:building-mode/annotate-app
 bb settings keyboard set plugin:building-mode/copy-annotation-prompt ctrl+shift+c
 ```
 
-The copy command is available whenever there is at least one pin. Both commands follow the plugin-command defaults: they run on the main surface and not while a modal is open. Selection mode that is already on keeps working inside dialogs.
+The copy command is available whenever there is at least one pin. Both commands follow the plugin-command defaults and do not run while a modal is open. The annotate command is the exception: a plugin content script also handles a fixed Shift+Option+B (Shift+Alt+B elsewhere) while a modal or popover is open, and it ignores rebinding. The annotation layer sits above every other UI, and clicks inside its editor do not close the popover underneath.
 
 ## Source locations
 

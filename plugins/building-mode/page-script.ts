@@ -182,6 +182,16 @@ export function installBuildingMode(
   const host = document.createElement("bb-building-mode");
   host.style.cssText =
     "all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;";
+  for (const type of [
+    "pointerdown",
+    "pointerup",
+    "mousedown",
+    "mouseup",
+    "touchstart",
+    "click",
+  ]) {
+    host.addEventListener(type, (event) => event.stopPropagation());
+  }
   const root = host.attachShadow({ mode: "open" });
   if (typeof CSSStyleSheet === "function" && "adoptedStyleSheets" in root) {
     const sheet = new CSSStyleSheet();

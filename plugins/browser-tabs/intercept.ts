@@ -39,3 +39,25 @@ export function readNewTabUrlEnter(event: KeyboardEvent): {
   const url = parseTypedUrl(input.value);
   return url === null ? null : { input, url };
 }
+
+const CODE_URL_PATTERN = /^https?:\/\/\S+$/i;
+
+export function readInlineCodeUrlClick(event: MouseEvent): {
+  url: string;
+  external: boolean;
+  target: Element;
+} | null {
+  if (event.button !== 0 || event.defaultPrevented) return null;
+  if (event.altKey || event.shiftKey) return null;
+  const target = event.target;
+  if (!(target instanceof Element)) return null;
+  const code = target.closest("code");
+  if (code === null || code.closest("pre, a, button, input, textarea") !== null)
+    return null;
+  if (window.getSelection()?.toString() !== "") return null;
+  const text = code.textContent?.trim() ?? "";
+  if (!CODE_URL_PATTERN.test(text)) return null;
+  const url = parseTypedUrl(text);
+  if (url === null) return null;
+  return { url, external: event.metaKey || event.ctrlKey, target: code };
+}

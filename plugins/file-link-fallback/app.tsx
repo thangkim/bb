@@ -6,6 +6,7 @@ import {
   type PluginFileOpenerProps,
 } from "@get-bb/plugin-sdk/app";
 import type { fileLinkRpcContract } from "./server.js";
+import { mountFinderItem } from "./finder-item";
 
 type Resolution =
   | { status: "loading" }
@@ -116,5 +117,9 @@ export default definePluginApp((app) => {
     title: "Markdown (find file)",
     extensions: ["md", "mdx", "markdown"],
     component: FileLinkFallbackOpener,
+  });
+  app.contentScripts.register({
+    id: "open-in-finder-item",
+    mount: ({ signal }) => mountFinderItem(signal),
   });
 });

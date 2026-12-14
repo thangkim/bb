@@ -15,6 +15,7 @@ import {
   submitOpenAnnotation,
 } from "./app-target.js";
 import { AnnotationMentionPreviewOverlay } from "./mention-preview.js";
+import { mountModalShortcut } from "./modal-shortcut.js";
 
 export const APP_ANNOTATION_COMMAND_ID = "annotate-app";
 export const copyAnnotationPromptCommand: PluginCommandRegistration = {
@@ -78,7 +79,11 @@ export default definePluginApp((app) => {
     id: APP_ANNOTATION_COMMAND_ID,
     title: "Annotate bb interface",
     defaultShortcut: { key: "b", alt: true, shift: true },
-    run: requestAppAnnotationToggle,
+    run: () => requestAppAnnotationToggle(),
+  });
+  app.contentScripts.register({
+    id: "annotate-while-modal-open",
+    mount: ({ signal }) => mountModalShortcut(signal),
   });
   app.commands.register(copyAnnotationPromptCommand);
   app.commands.register(submitAnnotationCommand);

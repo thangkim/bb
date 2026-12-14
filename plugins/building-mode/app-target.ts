@@ -86,7 +86,15 @@ export function submitOpenAnnotation(): void {
   installedController()?.submitEditor();
 }
 
-export function requestAppAnnotationToggle(): void {
+const toggledByEvent = new WeakSet<Event>();
+
+export function requestAppAnnotationToggle(
+  event: Event | undefined = window.event,
+): void {
+  if (event !== undefined) {
+    if (toggledByEvent.has(event)) return;
+    toggledByEvent.add(event);
+  }
   for (const listener of toggleListeners) listener();
 }
 
