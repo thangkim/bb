@@ -22,6 +22,12 @@ if (!window.matchMedia) {
 }
 
 installTestPluginRuntime();
+window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 const { PropertiesRail } = await import("./rail");
 const { TasksRefreshProvider } = await import("../../shell/refresh");
 
@@ -109,9 +115,7 @@ describe("default local folder rail control", () => {
     fireEvent.click(
       slot.getByRole("button", { name: "Edit default local folder" }),
     );
-    fireEvent.click(await slot.findByLabelText("Linked bb project"));
-    fireEvent.click(await slot.findByRole("option", { name: "bb monorepo" }));
-    fireEvent.click(slot.getByRole("button", { name: "Save" }));
+    fireEvent.click(await slot.findByText("bb monorepo"));
     await waitFor(() => expect(updateCalls).toHaveLength(1));
     expect(updateCalls[0]).toEqual({
       projectId: PROJECT_ID,
@@ -147,7 +151,7 @@ describe("default local folder rail control", () => {
     await slot.findByText("bb monorepo");
 
     fireEvent.click(trigger);
-    fireEvent.click(await slot.findByRole("button", { name: "Unlink" }));
+    fireEvent.click(await slot.findByText("Don't link a folder"));
     await waitFor(() => expect(updateCalls).toHaveLength(1));
     expect(updateCalls[0]).toEqual({
       projectId: PROJECT_ID,

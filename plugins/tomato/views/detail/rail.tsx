@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSdk } from "@get-bb/plugin-sdk/app";
 import type {
   Label,
   Project,
@@ -23,7 +24,6 @@ import {
 } from "../list/lib.js";
 import { DispatchControl } from "./threads.js";
 import { DEFAULT_COLOR } from "../manage/shared.js";
-import { BbProjectLinkPicker } from "../manage/bb-project-link.js";
 import type { BbProjectOption } from "../../shared/contract.js";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +39,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
 } from "@/components/ui/command";
 import {
   Popover,
@@ -394,6 +395,8 @@ function folderName(path: string): string {
   return segments[segments.length - 1] ?? path;
 }
 
+const PROJECT_SEARCH_MIN_OPTIONS = 5;
+
 export function DispatchTargetMenu({
   project,
   bbProjects,
@@ -406,14 +409,20 @@ export function DispatchTargetMenu({
   triggerClassName: string;
 }) {
   const rpc = useTasksRpc();
+  const sdk = useSdk();
   const [open, setOpen] = useState(false);
-  const [selection, setSelection] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [newPath, setNewPath] = useState("");
+  const [pickerUnavailable, setPickerUnavailable] = useState(false);
   const linkedBbProjectId = project.linkedBbProjectId;
   const linkedName = bbProjects.find(
     (candidate) => candidate.id === linkedBbProjectId,
   )?.name;
+
+  const visibleProjects = bbProjects.filter((candidate) =>
+    candidate.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
   const save = async (linkedId: string | null) => {
     if (saving) return;
@@ -431,8 +440,8 @@ export function DispatchTargetMenu({
     }
   };
 
-  const addFolder = async () => {
-    const path = newPath.trim();
+  const addFolder = async (rawPath: string) => {
+    const path = rawPath.trim();
     if (saving || path === "") return;
     setSaving(true);
     try {
@@ -453,11 +462,30 @@ export function DispatchTargetMenu({
     }
   };
 
+  const chooseFolder = async () => {
+    if (saving) return;
+    let picked: string | null;
+    try {
+      const { primaryHostId } = await sdk.system.config();
+      if (primaryHostId === null) throw new Error("No primary machine");
+      picked = (
+        await sdk.hosts.pickFolder({
+          hostId: primaryHostId,
+          clientHostId: primaryHostId,
+        })
+      ).path;
+    } catch {
+      setPickerUnavailable(true);
+      return;
+    }
+    if (picked) await addFolder(picked);
+  };
+
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next) setSelection(linkedBbProjectId);
+        if (!next) setSearch("");
         setOpen(next);
       }}
     >
@@ -479,59 +507,123 @@ export function DispatchTargetMenu({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-3">
-        <BbProjectLinkPicker
-          value={selection}
-          onChange={setSelection}
-          bbProjects={bbProjects}
-          noneLabel={linkedBbProjectId !== null ? "Unlink" : "Not linked"}
-        />
-        <div className="mt-2.5 flex items-center gap-1.5">
-          <Input
-            aria-label="New local folder path"
-            placeholder="Or add folder: /path/to/dir"
-            value={newPath}
-            className="h-8 text-xs"
-            disabled={saving}
-            onChange={(event) => setNewPath(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") void addFolder();
-            }}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            className="h-8"
-            disabled={saving || newPath.trim() === ""}
-            onClick={() => void addFolder()}
-          >
-            Add
-          </Button>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          {linkedBbProjectId !== null ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 text-muted-foreground"
+      <PopoverContent
+        align="start"
+        aria-label="Project"
+        className="flex w-52 flex-col overflow-hidden p-0"
+      >
+        <Command label="Search projects" shouldFilter={false}>
+          {bbProjects.length > PROJECT_SEARCH_MIN_OPTIONS ? (
+            <CommandInput
+              aria-label="Search projects"
+              placeholder="Search projects"
+              value={search}
+              onValueChange={setSearch}
+              className="h-8 text-xs"
+            />
+          ) : null}
+          <CommandList>
+            {visibleProjects.length > 0 ? (
+              <CommandGroup heading="Project">
+                <div className="max-h-[calc(7.5*1.625rem)] overflow-y-auto overscroll-contain text-xs">
+                  {visibleProjects.map((candidate) => (
+                    <CommandItem
+                      key={candidate.id}
+                      value={candidate.id}
+                      aria-current={
+                        candidate.id === linkedBbProjectId ? "true" : undefined
+                      }
+                      disabled={saving}
+                      onSelect={() => void save(candidate.id)}
+                      className="py-[0.3125rem] text-xs"
+                    >
+                      <Icon
+                        name="Folder"
+                        className="size-4 text-muted-foreground"
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        {candidate.name}
+                      </span>
+                      <Icon
+                        name="Check"
+                        className={cn(
+                          "ml-auto size-4",
+                          candidate.id === linkedBbProjectId
+                            ? "opacity-100"
+                            : "opacity-0",
+                        )}
+                        aria-hidden
+                      />
+                    </CommandItem>
+                  ))}
+                </div>
+              </CommandGroup>
+            ) : null}
+            {search.trim() !== "" && visibleProjects.length === 0 ? (
+              <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                No projects found
+              </div>
+            ) : null}
+            <div className="shrink-0">
+              {bbProjects.length > 0 ? <CommandSeparator /> : null}
+              <CommandGroup>
+                <CommandItem
+                  value="new-project"
+                  disabled={saving}
+                  onSelect={() => void chooseFolder()}
+                  className="py-[0.3125rem] text-xs"
+                >
+                  <Icon
+                    name="FolderPlus"
+                    className="size-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                  New project
+                </CommandItem>
+                {linkedBbProjectId !== null ? (
+                  <CommandItem
+                    value="no-project"
+                    disabled={saving}
+                    onSelect={() => void save(null)}
+                    className="py-[0.3125rem] text-xs"
+                  >
+                    <Icon
+                      name="FolderMinus"
+                      className="size-4 text-muted-foreground"
+                      aria-hidden
+                    />
+                    Don&apos;t link a folder
+                  </CommandItem>
+                ) : null}
+              </CommandGroup>
+            </div>
+          </CommandList>
+        </Command>
+        {pickerUnavailable ? (
+          <div className="flex items-center gap-1.5 border-t border-border p-2">
+            <Input
+              aria-label="New local folder path"
+              placeholder="Folder picker unavailable: /path/to/dir"
+              value={newPath}
+              className="h-8 text-xs"
               disabled={saving}
-              onClick={() => void save(null)}
+              onChange={(event) => setNewPath(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void addFolder(newPath);
+              }}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-8"
+              disabled={saving || newPath.trim() === ""}
+              onClick={() => void addFolder(newPath)}
             >
-              <Icon name="X" className="size-3.5" />
-              Unlink
+              Add
             </Button>
-          ) : (
-            <span />
-          )}
-          <Button
-            size="sm"
-            className="h-7"
-            disabled={saving}
-            onClick={() => void save(selection)}
-          >
-            Save
-          </Button>
-        </div>
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );
